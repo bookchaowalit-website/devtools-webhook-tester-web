@@ -1,0 +1,51 @@
+# 01 — Business process (As-Is / To-Be)
+
+devtools-webhook-tester-web คือที่รับ webhook ชั่วคราวแบบไม่ต้องมีบัญชี: นักพัฒนาได้ capture URL เพื่อดู method, header และ body ที่ส่งมา โดยเก็บใน memory ของ server instance เดียว (หายเมื่อ idle 1 ชั่วโมงหรือ cold start) และมี `/api/mcp` ให้ agent อ่านคิวเดียวกัน
+
+Last reviewed: 2026-11-28 · commit `069744a`
+
+## As-Is (จากโค้ดวันนี้)
+
+```mermaid
+flowchart LR
+  DEV["นักพัฒนา เปิดหน้า /"] --> HOOKID["สร้าง hook id (UUID) เก็บใน localStorage"]
+  HOOKID --> URL["แสดง capture URL /api/hook/id + Copy + Send test"]
+  SENDER["ระบบต้นทางส่ง webhook (GET/POST/PUT/PATCH/DELETE)"] --> CAP["/api/hook/id"]
+  CAP -->|"id ไม่ใช่ 1-64 ตัวอักษร A-Z a-z 0-9 - _"| BAD["400"]
+  CAP --> SAN["sanitizeHeaders: credential = [redacted], ตัด IP และ x-vercel-*"]
+  SAN --> STORE[("webhook-store ใน memory ต่อ instance: 50 req/hook, 200 hooks, idle 1 ชม., body ตัดที่ 64 KiB")]
+  DEV --> POLL["หน้า poll GET /api/hook/id/requests ทุก 2.5 วินาที"]
+  POLL --> STORE
+  POLL -->|"เข้าถึง server ไม่ได้"| RETRY["แสดง Can't reach the server, retrying"]
+  DEV --> CLEAR["Clear queue: DELETE พร้อม ids (Undo 6 วินาที ก่อนส่งจริง)"]
+  CLEAR -->|"body ขาด/ใหญ่เกิน/ids ผิดรูป"| REJ["400 หรือ 413 ไม่ลบอะไร"]
+  CLEAR --> STORE
+  AGENT["MCP client"] --> MCP["POST /api/mcp : list_requests, get_request"]
+  MCP --> STORE
+  MCP -->|"hookId ผิด, tool/method ไม่รู้จัก"| RPCERR["JSON-RPC error"]
+  CAP -->|"error"| SENTRY["Sentry (ตัด request/user/extra/vars) ถ้ามี DSN"]
+```
+
+Sources: `app/page.tsx`, `app/api/hook/[id]/route.ts`, `app/api/hook/[id]/requests/route.ts`, `app/api/mcp/route.ts`, `lib/webhook-store.ts`, `lib/redact-headers.ts`, `lib/sentry.ts`, `PRODUCT.md`
+
+หมายเหตุจากโค้ด: ใครรู้ URL ก็อ่านและล้างคิวได้ (ไม่มีการยืนยันตัวตน); เมื่อมีหลาย serverless instance คิวอาจไม่ตรงกัน; ขีดจำกัดที่ยอมรับแล้วระบุใน `PRODUCT.md` §Known limits (frozen 2026-11-20). สถานะ deploy ตรวจจากโค้ดไม่ได้: PRODUCT.md ว่า deploy ด้วย CLI และ Git link ชี้ repo เก่า [ต้องยืนยัน]
+
+## To-Be (`PRODUCT.md` §Live URL and deploy state)
+
+```mermaid
+flowchart LR
+  OWNER["owner push main + CI"] --> DEPLOY["Vercel Git deploy จาก repo นี้ (push = deploy)"]
+  DEPLOY --> SITE["webhook-tester.bookchaowalit.com รุ่นล่าสุด"]
+```
+
+Sources: `PRODUCT.md` (owner action D9: reconnect Vercel Git to this repository)
+
+## Gap
+
+| ID | As-Is → To-Be | Status | Owner | Evidence |
+|---|---|---|---|---|
+| G1 | deploy ด้วย Vercel CLI, Git link ชี้ repo เก่า (ณ 2026-10-23) → เชื่อม Vercel Git กับ repo นี้ | decide | owner | `PRODUCT.md` §Live URL and deploy state (owner action D9) [ต้องยืนยัน: สถานะปัจจุบัน] |
+
+## Open questions
+
+- Vercel Git link ของโปรเจกต์ `bookchaowalit-webhook-tester-frontend` ชี้ repo นี้แล้วหรือยัง
