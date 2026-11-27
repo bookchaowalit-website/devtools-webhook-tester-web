@@ -1,6 +1,6 @@
 # 01 — Business process (As-Is / To-Be)
 
-devtools-webhook-tester-web คือที่รับ webhook ชั่วคราวแบบไม่ต้องมีบัญชี: นักพัฒนาได้ capture URL เพื่อดู method, header และ body ที่ส่งมา โดยเก็บใน memory ของ server instance เดียว (หายเมื่อ idle 1 ชั่วโมงหรือ cold start) และมี `/api/mcp` ให้ agent อ่านคิวเดียวกัน
+devtools-webhook-tester-web คือที่รับ webhook ชั่วคราวแบบไม่ต้องมีบัญชี: นักพัฒนาได้ capture URL เพื่อดู method, header และ body ที่ส่งมา โดยเก็บใน memory ของ server instance เดียว (หายเมื่อ cold start; คิวที่ idle เกิน 1 ชั่วโมงจะถูกลบเมื่อมี webhook ใหม่เข้ามา ไม่ใช่ลบเมื่อครบ 1 ชั่วโมงพอดี) และมี `/api/mcp` ให้ agent อ่านคิวเดียวกัน
 
 Last reviewed: 2026-11-28 · commit `069744a`
 
@@ -12,18 +12,19 @@ flowchart LR
   HOOKID --> URL["แสดง capture URL /api/hook/id + Copy + Send test"]
   SENDER["ระบบต้นทางส่ง webhook (GET/POST/PUT/PATCH/DELETE)"] --> CAP["/api/hook/id"]
   CAP -->|"id ไม่ใช่ 1-64 ตัวอักษร A-Z a-z 0-9 - _"| BAD["400"]
-  CAP --> SAN["sanitizeHeaders: credential = [redacted], ตัด IP และ x-vercel-*"]
-  SAN --> STORE[("webhook-store ใน memory ต่อ instance: 50 req/hook, 200 hooks, idle 1 ชม., body ตัดที่ 64 KiB")]
+  CAP --> SAN["sanitizeHeaders ตามชื่อ header เท่านั้น: ชื่อตรงกฎ/แพตเทิร์น credential = [redacted], ตัด header IP ที่รู้จักและ x-vercel-* (header ชื่ออื่นเก็บค่าเดิม)"]
+  SAN --> STORE[("webhook-store ใน memory ต่อ instance: 50 req/hook, 200 hooks, idle เกิน 1 ชม. ถูก prune ตอนมี capture ใหม่ (อ่านไม่ลบ), body ตัดที่ 65,536 หน่วย UTF-16 ไม่ใช่ไบต์")]
   DEV --> POLL["หน้า poll GET /api/hook/id/requests ทุก 2.5 วินาที"]
   POLL --> STORE
   POLL -->|"เข้าถึง server ไม่ได้"| RETRY["แสดง Can't reach the server, retrying"]
-  DEV --> CLEAR["Clear queue: DELETE พร้อม ids (Undo 6 วินาที ก่อนส่งจริง)"]
-  CLEAR -->|"body ขาด/ใหญ่เกิน/ids ผิดรูป"| REJ["400 หรือ 413 ไม่ลบอะไร"]
+  DEV --> CLEAR["Clear queue: DELETE พร้อม ids (ปกติรอ Undo 6 วินาที; reload/ออกจากหน้า (pagehide) = ส่งทันที, โฟกัสใน toast = ตัวจับเวลาหยุด)"]
+  SCRIPT["สคริปต์ DELETE /requests ไม่มี body (0 ไบต์)"] -->|"200 ล้างทั้งคิว"| STORE
+  CLEAR -->|"body มาไม่ครบ/ใหญ่เกิน/ids ผิดรูป"| REJ["400 หรือ 413 ไม่ลบอะไร"]
   CLEAR --> STORE
   AGENT["MCP client"] --> MCP["POST /api/mcp : list_requests, get_request"]
   MCP --> STORE
   MCP -->|"hookId ผิด, tool/method ไม่รู้จัก"| RPCERR["JSON-RPC error"]
-  CAP -->|"error"| SENTRY["Sentry (ตัด request/user/extra/vars) ถ้ามี DSN"]
+  CAP -->|"error"| SENTRY["Sentry ถ้ามี DSN (ตัด request/user/breadcrumbs/extra/frame vars; error จาก browser และ server)"]
 ```
 
 Sources: `app/page.tsx`, `app/api/hook/[id]/route.ts`, `app/api/hook/[id]/requests/route.ts`, `app/api/mcp/route.ts`, `lib/webhook-store.ts`, `lib/redact-headers.ts`, `lib/sentry.ts`, `PRODUCT.md`
