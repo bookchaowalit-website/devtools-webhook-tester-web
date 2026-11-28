@@ -29,7 +29,7 @@ flowchart LR
 
 Sources: `app/page.tsx`, `app/api/hook/[id]/route.ts`, `app/api/hook/[id]/requests/route.ts`, `app/api/mcp/route.ts`, `lib/webhook-store.ts`, `lib/redact-headers.ts`, `lib/sentry.ts`, `PRODUCT.md`
 
-หมายเหตุจากโค้ด: ใครรู้ URL ก็อ่านและล้างคิวได้ (ไม่มีการยืนยันตัวตน); เมื่อมีหลาย serverless instance คิวอาจไม่ตรงกัน; ขีดจำกัดที่ยอมรับแล้วระบุใน `PRODUCT.md` §Known limits (frozen 2026-11-20). สถานะ deploy ตรวจจากโค้ดไม่ได้: PRODUCT.md ว่า deploy ด้วย CLI และ Git link ชี้ repo เก่า [ต้องยืนยัน]
+หมายเหตุจากโค้ด: ใครรู้ URL ก็อ่านและล้างคิวได้ (ไม่มีการยืนยันตัวตน); เมื่อมีหลาย serverless instance คิวอาจไม่ตรงกัน; ขีดจำกัดที่ยอมรับแล้วระบุใน `PRODUCT.md` §Known limits (frozen 2026-11-20). สถานะ deploy: Vercel Git link ของโปรเจกต์ `bookchaowalit-webhook-tester-frontend` deploy push ไป `main` (ตรวจผ่าน Vercel API 2026-11-28); production รัน 069744a ผ่าน Vercel Git; `main` HEAD e812c02 นำหน้าเฉพาะ commit ใน docs/ (ตรวจ 2026-11-28)
 
 ## To-Be (`PRODUCT.md` §Live URL and deploy state)
 
@@ -45,8 +45,8 @@ Sources: `PRODUCT.md` (owner action D9: reconnect Vercel Git to this repository)
 
 | ID | As-Is → To-Be | Status | Owner | Evidence |
 |---|---|---|---|---|
-| G1 | deploy ด้วย Vercel CLI, Git link ชี้ repo เก่า (ณ 2026-10-23) → เชื่อม Vercel Git กับ repo นี้ | decide | owner | `PRODUCT.md` §Live URL and deploy state (owner action D9) [ต้องยืนยัน: สถานะปัจจุบัน] |
+| G1 | deploy ด้วย Vercel CLI, Git link ชี้ repo เก่า (ณ 2026-10-23) → เชื่อม Vercel Git กับ repo นี้ | done | owner | `PRODUCT.md` §Live URL and deploy state (owner action D9); Vercel API 2026-11-28: project `bookchaowalit-webhook-tester-frontend` Git link → `bookchaowalit-website/devtools-webhook-tester-web`, production branch `main` |
 
 ## Open questions
 
-- Vercel Git link ของโปรเจกต์ `bookchaowalit-webhook-tester-frontend` ชี้ repo นี้แล้วหรือยัง
+- ไม่มีคำถามค้างเรื่อง Vercel Git link: ตรวจผ่าน Vercel API แล้ว 2026-11-28 (ดู G1)
