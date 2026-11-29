@@ -3,7 +3,7 @@
 A temporary capture address for debugging webhooks. Open the page to get a hook URL, point a sender at it (or press
 "Send test"), and read each request's method, time, headers and body. Requests live in server memory only.
 
-Live: https://webhook-tester.bookchaowalit.com (deployed by Vercel CLI; it can lag `main`, see `PRODUCT.md`).
+Live: https://webhook-tester.bookchaowalit.com (deployed by Vercel Git on push to `main`, see `PRODUCT.md`).
 
 ## What it does not do
 

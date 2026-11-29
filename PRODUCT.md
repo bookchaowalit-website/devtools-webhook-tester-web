@@ -58,11 +58,9 @@ A developer wiring up a webhook sender who wants to see exactly what arrives (me
 ## Live URL and deploy state
 
 - Live: https://webhook-tester.bookchaowalit.com (HTTP 200 on 2026-10-23).
-- The Vercel project `bookchaowalit-webhook-tester-frontend` is deployed only by CLI. Last production deployment:
-  2026-10-21, CLI, commit 38d2883 (Wave 1 header redaction). The CVE patch (Next 16.4.2) and this L2 pass are not
-  live yet: Vercel's daily deployment limit was reached on 2026-10-23 and the coordinator deploys the latest green
-  `main` later. The Git link names the old repository `bookchaowalit/bookchaowalit-webhook-tester-frontend`, so a
-  push to `main` does not deploy (owner action D9).
+- The Vercel project `bookchaowalit-webhook-tester-frontend` is Git-linked to this repository with production branch
+  `main`, so a push to `main` starts a production deploy (production updates once the build succeeds) (verified 2026-11-28 via the Vercel API). On that date production was 069744a
+  via Vercel Git; main HEAD e812c02 is ahead only by docs/ commits. CI and the Vercel deploy run separately.
 - `NEXT_PUBLIC_SENTRY_DSN` is set on the Vercel project (Sentry project `devtools-webhook-tester-web`, org
   `personal-yu0`).
 
