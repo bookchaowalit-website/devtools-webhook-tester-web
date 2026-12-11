@@ -255,10 +255,10 @@ export default function Home() {
 
   return (
     <div className="as">
-      <a className="as-skip" href="#queue">Skip to the queue</a>
+      <a className="as-skip" href="#main">Skip to content</a>
       <AppTop name="Webhook tester" tagline="Inspect incoming requests" />
 
-      <main className="as-page wh-page">
+      <main id="main" tabIndex={-1} className="as-page wh-page">
         <div className="as-intro">
           <p className="as-eyebrow">Temporary capture address</p>
           <h1>See what arrives before you trust the payload.</h1>
