@@ -301,8 +301,11 @@ export default function Home() {
                 {visible.map((request) => (
                   <li key={request.id}>
                     <button type="button" className="wh-req" aria-current={selected?.id === request.id ? "true" : undefined} onClick={() => setSelectedId(request.id)}>
-                      <span className="wh-method">{request.method}</span>
-                      <span className="wh-time">{formatTime(request.receivedAt)}</span>
+                      {/* The envelope's postmark: method and arrival time, stamped at an angle. */}
+                      <span className="wh-postmark">
+                        <span className="wh-method">{request.method}</span>
+                        <span className="wh-time">{formatTime(request.receivedAt)}</span>
+                      </span>
                       <span className="wh-id">{request.id.slice(0, 8)}</span>
                     </button>
                   </li>

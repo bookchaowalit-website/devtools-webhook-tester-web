@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Barlow, Barlow_Condensed, Courier_Prime } from "next/font/google";
 import "./globals.css";
 import { socialCard } from "../lib/social-card";
 
-// The font variables sit on <html>: the App shell tokens live on :root and read them from there.
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Post office type: Barlow Condensed for headings and stamps, Barlow for reading, Courier Prime (a typewriter mono)
+// for addresses, postmarks and payloads. The variables sit on <html>: the App shell tokens live on :root and read
+// them from there (see globals.css).
+const display = Barlow_Condensed({ variable: "--font-wh-display", subsets: ["latin"], weight: ["600", "700"] });
+const sans = Barlow({ variable: "--font-wh-sans", subsets: ["latin"], weight: ["400", "500", "600"] });
+const mono = Courier_Prime({ variable: "--font-wh-mono", subsets: ["latin"], weight: ["400", "700"] });
 
 const description = "Create a temporary webhook capture address and inspect incoming request headers and bodies.";
 
@@ -25,7 +28,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={geistSans.variable + " " + geistMono.variable}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );
