@@ -1,0 +1,4 @@
+{"floor":"1.0.0","public":true,
+ "target":{"serve":["npm","run","start","--","--port","4644"],"url":"http://127.0.0.1:4644","timeoutSeconds":120},
+ "routes":["/", {"path":"/no-such-page/","status":404}],
+ "widths":[320,375,390,768,1440],"waivers":[]}

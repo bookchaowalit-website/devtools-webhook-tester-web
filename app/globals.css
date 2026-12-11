@@ -53,3 +53,6 @@ html, body { margin: 0; background: var(--as-bg); }
 /* A disabled text button must not look live (the shell styles only the filled button's disabled state). */
 .as-plain:disabled { color: var(--as-muted); cursor: not-allowed; }
 .as-plain:disabled:hover { background: transparent; }
+
+/* The way back on the not-found page is a 44px touch target. */
+.wh-back { display: inline-flex; align-items: center; min-height: 44px; }
