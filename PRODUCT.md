@@ -15,7 +15,8 @@ A developer wiring up a webhook sender who wants to see exactly what arrives (me
 
 1. The page creates a hook id (UUID in `localStorage`), shows its capture URL with Copy and "Send test", and polls the
    queue every 2.5 s. Select a request to read its time, headers and pretty-printed JSON (or raw text) body; "Clear
-   queue" empties it.
+   queue" (in the queue header) deletes them for good unless Undo is pressed within 6 s. While nothing has been captured,
+   the page shows one labelled sample request (never stored or sent) that disappears when the first real one arrives.
 2. The capture route accepts GET, POST, PUT, PATCH and DELETE. Credential headers are stored as `[redacted]`, sender
    IPs and `x-vercel-*` headers are dropped. Limits: 50 requests per hook, 200 hooks, 1 hour idle expiry, bodies cut
    to 64 KiB (marked as truncated), hook ids 1-64 URL-safe characters.

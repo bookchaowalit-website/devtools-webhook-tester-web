@@ -15,6 +15,7 @@ describe("home page", () => {
     expect(html).toContain("Requests stay in server memory for up to an hour");
     expect(html).toContain("sender IPs are dropped");
     expect(html).toContain("Nothing captured yet");
+    expect(html).toContain("Sample request, not a capture");
     expect(html).toContain('href="https://bookchaowalit.com/"');
   });
 });

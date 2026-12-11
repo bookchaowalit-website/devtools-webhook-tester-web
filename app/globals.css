@@ -21,11 +21,22 @@ html, body { margin: 0; background: var(--as-bg); }
 .wh-queue h2:focus-visible { outline: 3px solid var(--as-focus); outline-offset: 2px; }
 .wh-count { color: var(--as-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .wh-connection { display: flex; align-items: center; margin: 4px 0 12px; color: var(--as-muted); font-size: 14px; }
-.wh-req { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 16px; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.wh-req, .wh-sample { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 16px; border: 0; background: transparent; text-align: left; cursor: pointer; }
 .as-list li + li .wh-req { border-top: 1px solid var(--as-line); }
-.wh-req:hover { background: var(--as-hover); }
-.wh-req:focus-visible { outline: 3px solid var(--as-focus); outline-offset: -3px; }
-.wh-req[aria-current="true"] { background: var(--as-selected); box-shadow: inset 3px 0 0 var(--as-accent); }
+.wh-req:hover, .wh-sample:hover { background: var(--as-hover); }
+.wh-req:focus-visible, .wh-sample:focus-visible { outline: 3px solid var(--as-focus); outline-offset: -3px; }
+.wh-req[aria-current="true"], .wh-sample[aria-current="true"] { background: var(--as-selected); box-shadow: inset 3px 0 0 var(--as-accent); }
+/* The sample row and sheet look unlike a capture: dashed edge, a "Sample" pill, and the words "Not captured". */
+.wh-sample-list { margin-top: 0; border-style: dashed; }
+.wh-sample .as-pill { justify-self: start; }
+.wh-sample-note { margin: 12px 0 0; color: var(--as-muted); font-size: 14px; line-height: 1.6; }
+.wh-sheet-sample { border-style: dashed; }
+.wh-sample-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--as-muted); font-size: 14px; }
+.wh-queue .as-section-head { flex-wrap: wrap; row-gap: 4px; }
+.wh-queue .as-section-title { white-space: nowrap; }
+/* Count and Clear queue stay together; on a narrow column they drop to a line of their own, right-aligned. */
+.wh-queue-tools { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; }
+.wh-clear-note { margin: 0 0 12px; color: var(--as-muted); font-size: 14px; line-height: 1.5; }
 .wh-method { font-size: 14px; font-weight: 600; }
 .wh-time { font-size: 14px; }
 .wh-id { color: var(--as-muted); font-size: 13px; }
@@ -46,7 +57,7 @@ html, body { margin: 0; background: var(--as-bg); }
   .wh-meta div { grid-template-columns: 1fr; gap: 2px; }
 }
 @media (forced-colors: active) {
-  .wh-req[aria-current="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .wh-req[aria-current="true"], .wh-sample[aria-current="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .wh-req[aria-current="true"] .wh-id { color: HighlightText; }
   .wh-url, .wh-sheet, .wh-sheet pre { border-color: CanvasText; }
 }
