@@ -21,6 +21,20 @@ const SOURCE = "https://github.com/bookchaowalit-website/devtools-webhook-tester
 export const UNDO_MS = 6000;
 const POLL_MS = 2500;
 
+/**
+ * Shown only while the queue holds no real request, so a first visit has something to read. It is a made-up
+ * example: never stored, never sent, labelled "Sample" wherever it appears. The path is a placeholder, not the
+ * visitor's address.
+ */
+const SAMPLE_REQUEST: CapturedRequest & { path: string } = {
+  id: "sample",
+  method: "POST",
+  path: "/api/hook/<your-address>",
+  headers: { "content-type": "application/json", "user-agent": "example-sender/1.0", "x-example-event": "sample.created" },
+  body: JSON.stringify({ event: "sample.created", data: { id: "sample_123", amount: 1500, currency: "USD" } }, null, 2),
+  receivedAt: 0,
+};
+
 const noSubscribe = () => () => {};
 let cachedHookId: string | null = null;
 
@@ -167,6 +181,11 @@ export default function Home() {
   const hiddenIds = new Set([...(pendingClear?.ids ?? []), ...committingIds]);
   const visible = hiddenIds.size ? requests.filter((request) => !hiddenIds.has(request.id)) : requests;
   const selected = visible.find((request) => request.id === selectedId) ?? visible[0] ?? null;
+  // The sample stands in for "no real request yet". It is hidden while a clear is pending, so an Undo window
+  // never shows a sample next to the requests it is about to restore.
+  const sampleShown = visible.length === 0 && hiddenIds.size === 0;
+  const detail = selected ?? (sampleShown ? SAMPLE_REQUEST : null);
+  const detailIsSample = !selected && sampleShown;
   const hookUrl = hookId && typeof window !== "undefined" ? window.location.origin + "/api/hook/" + hookId : "";
   const status = CONNECTION_TEXT[connection];
 
@@ -232,7 +251,7 @@ export default function Home() {
     setToastFocused(false);
   };
 
-  const payload = selected ? tryPrettyJson(selected.body) : null;
+  const payload = detail ? tryPrettyJson(detail.body) : null;
 
   return (
     <div className="as">
@@ -267,8 +286,12 @@ export default function Home() {
           <section id="queue" className="wh-queue" aria-labelledby="queue-heading">
             <div className="as-section-head">
               <h2 id="queue-heading" className="as-section-title" tabIndex={-1} ref={queueHeading}>Incoming queue</h2>
-              <span className="wh-count">{visible.length} captured</span>
+              <div className="wh-queue-tools">
+                <span className="wh-count">{visible.length} captured</span>
+                <button type="button" ref={clearButton} className="as-plain as-danger" onClick={(event) => handleClear(event.detail === 0)} disabled={visible.length === 0}>Clear queue</button>
+              </div>
             </div>
+            <p className="wh-clear-note">Clear queue deletes these requests for good, unless you press Undo within {UNDO_MS / 1000} s.</p>
             <p className="wh-connection" role="status"><span className="as-dot" data-tone={status.tone} aria-hidden="true" />{status.text}</p>
             <p className="wh-status-line" role="alert">{clearFailed ? "The queue was not cleared on the server, so the requests are back. Press Clear queue to try again." : ""}</p>
             {visible.length === 0 ? (
@@ -286,30 +309,43 @@ export default function Home() {
                 ))}
               </ul>
             )}
-            <div className="as-actions-row">
-              <button type="button" ref={clearButton} className="as-plain as-danger" onClick={(event) => handleClear(event.detail === 0)} disabled={visible.length === 0}>Clear queue</button>
-            </div>
+            {sampleShown ? (
+              <>
+                <ul className="as-list wh-sample-list" aria-label="Sample request, not a capture">
+                  <li>
+                    <button type="button" className="wh-sample" aria-current={detailIsSample ? "true" : undefined} onClick={() => setSelectedId(null)}>
+                      <span className="wh-method">{SAMPLE_REQUEST.method}</span>
+                      <span><Pill tone="grey">Sample</Pill></span>
+                      <span className="wh-time">Not captured</span>
+                    </button>
+                  </li>
+                </ul>
+                <p className="wh-sample-note">The sample shows what a request looks like. It was not sent or stored, and it goes away when your first real request arrives.</p>
+              </>
+            ) : null}
           </section>
 
           <section className="wh-inspect" aria-labelledby="inspect-heading">
             <div className="as-section-head">
               <h2 id="inspect-heading" className="as-section-title">Request</h2>
-              {selected ? <span className="wh-count">{selected.method} · {formatTime(selected.receivedAt)}</span> : null}
+              {detail ? <span className="wh-count">{detail.method} · {detailIsSample ? "Sample" : formatTime(detail.receivedAt)}</span> : null}
             </div>
-            {!selected || !payload ? (
+            {!detail || !payload ? (
               <div className="as-list"><p className="as-empty"><strong>No request selected</strong>Pick a request in the queue to read its headers, body and delivery time.</p></div>
             ) : (
-              <div className="wh-sheet">
+              <div className={detailIsSample ? "wh-sheet wh-sheet-sample" : "wh-sheet"}>
+                {detailIsSample ? <p className="wh-sample-banner"><Pill tone="grey">Sample</Pill> Example only, not a request you received.</p> : null}
                 <dl className="wh-meta">
-                  <div><dt>Method</dt><dd>{selected.method}</dd></div>
-                  <div><dt>Received</dt><dd>{new Date(selected.receivedAt).toLocaleString()}</dd></div>
-                  <div><dt>Request id</dt><dd className="wh-mono">{selected.id}</dd></div>
+                  <div><dt>Method</dt><dd>{detail.method}</dd></div>
+                  {detailIsSample ? <div><dt>Path</dt><dd className="wh-mono">{SAMPLE_REQUEST.path}</dd></div> : null}
+                  <div><dt>Received</dt><dd>{detailIsSample ? "Sample, not received" : new Date(detail.receivedAt).toLocaleString()}</dd></div>
+                  {detailIsSample ? null : <div><dt>Request id</dt><dd className="wh-mono">{detail.id}</dd></div>}
                 </dl>
                 <h3>Headers</h3>
-                <pre>{formatHeaders(selected.headers) || "(no headers)"}</pre>
+                <pre>{formatHeaders(detail.headers) || "(no headers)"}</pre>
                 <h3 className="wh-payload-head">
                   Payload <Pill tone="grey">{payload.isJson ? "JSON" : "Text"}</Pill>
-                  {selected.truncated ? <span className="wh-trunc">First 64 KiB only</span> : null}
+                  {detail.truncated ? <span className="wh-trunc">First 64 KiB only</span> : null}
                 </h3>
                 <pre>{payload.pretty}</pre>
               </div>

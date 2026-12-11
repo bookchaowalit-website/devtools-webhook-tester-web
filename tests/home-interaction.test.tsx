@@ -251,3 +251,60 @@ describe("clear by id (round 2)", () => {
     expect(host.querySelector(".wh-queue .wh-status-line")!.textContent).toBe("");
   });
 });
+
+describe("sample request until the first real one", () => {
+  it("shows a labelled sample in the queue and the detail pane when nothing was captured", async () => {
+    server = [];
+    await flush(2500);
+    expect(host.querySelectorAll(".wh-req")).toHaveLength(0);
+    expect(host.querySelector(".wh-sample-list")!.getAttribute("aria-label")).toBe("Sample request, not a capture");
+    expect(host.querySelector(".wh-sample")!.textContent).toContain("Sample");
+    expect(host.querySelector(".wh-sample")!.textContent).toContain("Not captured");
+    expect(host.querySelector(".wh-sample")!.getAttribute("aria-current")).toBe("true");
+    const sheet = host.querySelector(".wh-sheet-sample")!.textContent!;
+    expect(sheet).toContain("Example only, not a request you received");
+    expect(sheet).toContain("POST");
+    expect(sheet).toContain("/api/hook/<your-address>");
+    expect(sheet).toContain("Sample, not received");
+    expect(sheet).toContain("content-type: application/json");
+    expect(sheet).toContain('"sample.created"');
+    expect(sheet).not.toContain("Request id");
+    // Never sent anywhere: only the polling GET happened, and the sample is not offered for Clear.
+    expect(calls.every((c) => c.method === "GET")).toBe(true);
+    expect(button("Clear queue").disabled).toBe(true);
+  });
+
+  it("disappears once a real request arrives", async () => {
+    server = [];
+    await flush(2500);
+    expect(host.querySelector(".wh-sample")).not.toBeNull();
+    server = [{ id: "ffffffff-6", method: "PUT", headers: { "x-real": "1" }, body: "{}", receivedAt: 7000 }];
+    await flush(2500);
+    expect(host.querySelector(".wh-sample")).toBeNull();
+    expect(host.querySelector(".wh-sample-note")).toBeNull();
+    expect(host.querySelector(".wh-sheet-sample")).toBeNull();
+    expect(host.querySelectorAll(".wh-req")).toHaveLength(1);
+    expect(host.querySelector(".wh-sheet")!.textContent).toContain("x-real: 1");
+  });
+
+  it("stays hidden during the Undo window, and comes back after a real clear", async () => {
+    click(button("Clear queue"));
+    expect(host.querySelector(".wh-sample")).toBeNull();
+    await flush(UNDO_MS);
+    await flush(0);
+    expect(deletedIds).toEqual(["aaaaaaaa-1", "bbbbbbbb-2"]);
+    expect(host.querySelector(".wh-sample")).not.toBeNull();
+    expect(host.querySelector(".as-toast")).toBeNull();
+    // Only real requests were deleted; the sample never reached the server.
+    expect(deletedIds.every((id) => id !== "sample")).toBe(true);
+  });
+});
+
+describe("clear queue placement", () => {
+  it("sits in the queue header with a permanence note, not at the bottom of the queue", () => {
+    const headerButton = host.querySelector(".wh-queue .as-section-head button") as HTMLButtonElement;
+    expect(headerButton.textContent).toBe("Clear queue");
+    expect(host.querySelector(".wh-queue .as-actions-row")).toBeNull();
+    expect(host.querySelector(".wh-clear-note")!.textContent).toBe("Clear queue deletes these requests for good, unless you press Undo within 6 s.");
+  });
+});
