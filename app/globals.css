@@ -148,4 +148,7 @@ html, body { margin: 0; background: var(--as-bg); }
   .wh-address { border-image: none; border-color: CanvasText; }
   .wh-req { border-color: CanvasText; background: Canvas; }
   .wh-postmark { border-color: CanvasText; box-shadow: none; }
+  /* The selected envelope keeps the system highlight pair (the tint above would sit under HighlightText). */
+  .wh-req[aria-current="true"] { background: Highlight; border-color: HighlightText; box-shadow: none; }
+  .wh-req[aria-current="true"] .wh-postmark { border-color: HighlightText; box-shadow: none; background: Highlight; color: HighlightText; }
 }
