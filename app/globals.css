@@ -5,7 +5,7 @@ html, body { margin: 0; background: var(--as-bg); }
 
 /* Webhook tester on the App shell: address card, queue beside the request sheet. */
 .wh-page { width: min(1120px, 100%); }
-.wh-mono, .wh-url, .wh-sheet pre, .wh-method, .wh-time, .wh-id { font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace; }
+.wh-mono, .wh-url, .wh-sheet pre, .wh-method, .wh-time, .wh-id { font-family: var(--wh-mono); }
 .wh-address { gap: 12px; }
 .wh-label { margin: 0; font-size: 15px; font-weight: 600; }
 /* The whole address wraps (no ellipsis) and one tap selects all of it. */
@@ -67,3 +67,88 @@ html, body { margin: 0; background: var(--as-bg); }
 
 /* The way back on the not-found page is a 44px touch target. */
 .wh-back { display: inline-flex; align-items: center; min-height: 44px; }
+
+/*
+ * Post office identity (2026-12-11): deep navy and signal orange, a navy top band with an orange rule, the capture
+ * address on an airmail-striped slip, and each incoming request drawn as an envelope with a postmark (method + time).
+ * Barlow Condensed for headings and stamps, Barlow for reading, Courier Prime for addresses and payloads. The App
+ * shell tokens are re-pointed here, so the shared app-shell.css stays untouched. WCAG ratios, light / dark:
+ *   --as-fg on --as-bg 16.7 / 16.4; --as-muted on --as-bg 7.2 / 8.8, on --as-surface 6.5 / 7.8, on the selected tint 6.1 / 7.0;
+ *   --as-accent (links, postmarks) on --as-bg 5.9 / 8.8, on --as-surface 5.4 / 7.7, on the selected tint 5.0 / 7.0;
+ *   white on --as-button 5.2 (hover 7.3); --as-danger on --as-bg 6.6 / 8.0; --as-field-line on --as-bg 4.4 / 4.7,
+ *   on --as-surface 3.9 / 4.1 (controls need 3:1); top band: brand 16.7, tagline 10.4, link 9.5 (dark 11.1).
+ */
+:root {
+  --as-bg: #ffffff; --as-surface: #f1f4f9; --as-fg: #0f1e36; --as-muted: #4a5873; --as-line: #c5cedd; --as-field-line: #6b7a93;
+  --as-hover: rgb(15 30 54 / 6%); --as-selected: #fde9dc; --as-accent: #b23c0a; --as-button: #c2410c; --as-button-hover: #9a3412;
+  --as-focus: #0f1e36; --as-danger: #b42318; --as-shadow: none;
+  --as-font: var(--font-wh-sans, "Segoe UI"), "Segoe UI", system-ui, sans-serif;
+  --wh-display: var(--font-wh-display, "Arial Narrow"), "Arial Narrow", "Segoe UI", sans-serif;
+  --wh-mono: var(--font-wh-mono, "Courier New"), "Courier New", ui-monospace, monospace;
+  --wh-navy: #0f1e36; --wh-band: #0f1e36; --wh-band-fg: #ffffff; --wh-band-muted: #c3cde0; --wh-band-link: #ffb27f;
+  --wh-signal: #c2410c; --wh-envelope: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --as-bg: #0b1426; --as-surface: #13203a; --as-fg: #eef2f8; --as-muted: #a9b4c8; --as-line: #2a3a58; --as-field-line: #6f81a3;
+    --as-hover: rgb(255 255 255 / 6%); --as-selected: #3a2414; --as-accent: #ff9a5c; --as-button: #c2410c; --as-button-hover: #9a3412;
+    --as-focus: #ff9a5c; --as-danger: #ff8a7a;
+    --wh-navy: #c3cde0; --wh-band: #060c18; --wh-signal: #ff9a5c; --wh-envelope: #172744;
+  }
+}
+
+/* Top band: navy with a signal-orange rule, the name set like a stamp. */
+.as-top { background: var(--wh-band); border-bottom: 4px solid var(--wh-signal); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.as-brand { color: var(--wh-band-fg); font-family: var(--wh-display); font-size: 22px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.as-brand small { color: var(--wh-band-muted); font-family: var(--as-font); font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.as-top nav a { color: var(--wh-band-link); border-radius: 4px; }
+.as-top nav a:hover { background: rgb(255 255 255 / 10%); }
+.as-top :focus-visible { outline-color: var(--wh-band-link); }
+
+/* Headings and controls: condensed display type, square stamp-like corners instead of pills. */
+.as-intro h1 { max-width: 20ch; font-family: var(--wh-display); font-size: clamp(40px, 6.4vw, 72px); font-weight: 700; letter-spacing: -.005em; line-height: .98; }
+.as-intro h1 + p { margin-top: 16px; }
+.as-eyebrow { margin: 0; color: var(--as-accent); font-size: 14px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.as-section-title, .wh-label, .wh-sheet h3 { font-family: var(--wh-display); letter-spacing: .02em; }
+.as-section-title { font-size: 26px; text-transform: uppercase; letter-spacing: .06em; }
+.wh-label { font-size: 18px; text-transform: uppercase; letter-spacing: .08em; }
+.wh-sheet h3 { font-size: 19px; }
+.as-button, .as-plain, .as-skip { border-radius: 4px; }
+.as-button { font-family: var(--wh-display); font-size: 18px; letter-spacing: .06em; text-transform: uppercase; }
+.as-pill { border-radius: 3px; letter-spacing: .04em; }
+
+/* The address slip: an airmail border of navy and signal stripes around the capture address. */
+.wh-address { border: 8px solid var(--wh-signal); border-image: repeating-linear-gradient(135deg, var(--wh-signal) 0 12px, var(--as-surface) 12px 18px, var(--wh-navy) 18px 30px, var(--as-surface) 30px 36px) 8; border-radius: 0; }
+.wh-url { border-style: dashed; border-radius: 2px; font-size: 16px; }
+
+/* Signature: each captured request is an envelope (flap lines drawn in CSS) with a round postmark for method and time. */
+.wh-queue .as-list:not(.wh-sample-list) { display: grid; gap: 10px; border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.wh-queue .as-list:not(.wh-sample-list) .as-empty { border: 1px dashed var(--as-field-line); border-radius: 4px; background: var(--as-surface); }
+.as-list li + li .wh-req { border-top: 1px solid var(--as-line); }
+.wh-req { --wh-flap: linear-gradient(to top right, transparent calc(50% - .75px), var(--as-line) 50%, transparent calc(50% + .75px)) left top / 50% 58% no-repeat,
+    linear-gradient(to top left, transparent calc(50% - .75px), var(--as-line) 50%, transparent calc(50% + .75px)) right top / 50% 58% no-repeat;
+  grid-template-columns: auto minmax(0, 1fr); min-height: 96px; padding: 8px 16px 8px 12px; border: 1px solid var(--as-line); border-radius: 4px; background: var(--wh-flap), var(--wh-envelope); }
+.wh-req:hover { background: var(--wh-flap), linear-gradient(var(--as-hover), var(--as-hover)), var(--wh-envelope); }
+/* The selected envelope is "opened": flap lines gone, signal tint and edge. */
+.wh-req[aria-current="true"] { background: var(--as-selected); border-color: var(--as-accent); box-shadow: inset 4px 0 0 var(--as-accent); }
+.wh-postmark { display: grid; place-content: center; justify-items: center; gap: 1px; width: 78px; height: 78px; border: 2px solid var(--as-accent); border-radius: 50%; box-shadow: inset 0 0 0 3px var(--wh-envelope), inset 0 0 0 4px var(--as-accent); background: var(--wh-envelope); color: var(--as-accent); transform: rotate(-9deg); }
+.wh-req[aria-current="true"] .wh-postmark { box-shadow: inset 0 0 0 3px var(--as-selected), inset 0 0 0 4px var(--as-accent); background: var(--as-selected); }
+.wh-postmark .wh-method { font-family: var(--wh-display); font-size: 17px; font-weight: 700; letter-spacing: .06em; line-height: 1; }
+.wh-postmark .wh-time { font-size: 12px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.wh-req .wh-id { justify-self: end; align-self: end; font-size: 14px; }
+.wh-sample { border: 1px dashed var(--as-field-line); }
+.wh-sample .wh-method { font-family: var(--wh-display); font-size: 17px; letter-spacing: .06em; color: var(--as-accent); }
+
+/* The request sheet: a telegram form with a navy head rule and typewriter payloads. */
+.wh-sheet { border-radius: 4px; border-top: 5px solid var(--wh-navy); }
+.wh-sheet pre { border-radius: 2px; font-size: 15px; }
+.as-list { border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .wh-postmark { transform: none; } }
+@media (forced-colors: active) {
+  .wh-address { border-image: none; border-color: CanvasText; }
+  .wh-req { border-color: CanvasText; background: Canvas; }
+  .wh-postmark { border-color: CanvasText; box-shadow: none; }
+  /* The selected envelope keeps the system highlight pair (the tint above would sit under HighlightText). */
+  .wh-req[aria-current="true"] { background: Highlight; border-color: HighlightText; box-shadow: none; }
+  .wh-req[aria-current="true"] .wh-postmark { border-color: HighlightText; box-shadow: none; background: Highlight; color: HighlightText; }
+}
