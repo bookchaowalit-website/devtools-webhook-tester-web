@@ -1,9 +1,14 @@
 import { expect, open, ready, test } from "./fixtures";
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 const queue = (page: Page) => page.getByRole("list", { name: "Captured requests" });
-const hookIdOf = (page: Page) =>
-  page.evaluate(() => localStorage.getItem("webhook-tester-hook-id"));
+/** The address the page saved for this browser; waits until it has been saved. */
+async function hookIdOf(page: Page) {
+  const read = () => page.evaluate(() => localStorage.getItem("webhook-tester-hook-id"));
+  await expect.poll(read).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+  return (await read())!;
+}
 
 test("send test, read it, and the queue survives a reload", async ({ page }) => {
   await open(page);
@@ -89,7 +94,11 @@ test("Clear queue can be undone, and otherwise really clears", async ({ page, re
   await page.getByRole("button", { name: "Clear queue" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Undo" })).toBeFocused();
+  const deleted = page.waitForResponse(
+    (response) => response.request().method() === "DELETE" && response.url().includes(id),
+  );
   await page.keyboard.press("Escape");
+  expect((await deleted).status()).toBe(200);
   await expect(page.getByText("Nothing captured yet")).toBeVisible();
   const after = await request.get(`/api/hook/${id}/requests`);
   expect((await after.json()).requests).toEqual([]);
@@ -149,10 +158,10 @@ test("a damaged saved address is replaced by a valid one", async ({ page }) => {
 
 test("the capture API refuses bad ids and bad clears, and the MCP tools read the queue", async ({
   request,
-}) => {
+}, testInfo) => {
   const bad = await request.post("/api/hook/not%20valid!");
   expect(bad.status()).toBe(400);
-  const id = `e2e-${Date.now()}`;
+  const id = `e2e-${testInfo.project.name}-${randomUUID()}`;
   const stored = await request.post(`/api/hook/${id}`, { data: { a: 1 } });
   expect(stored.status()).toBe(200);
   const listed = (await (await request.get(`/api/hook/${id}/requests`)).json()).requests;

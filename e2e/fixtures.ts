@@ -1,7 +1,10 @@
 import { test as base, expect, type Page } from "@playwright/test";
 
-/** Collects what a visitor would feel as broken; `check` fails the test on any of it. */
-export async function watch(page: Page, baseURL: string) {
+/**
+ * Collects what a visitor would feel as broken; `check` fails the test on any of it.
+ * With `failing`, a test makes requests fail on purpose: only those are excused, never an uncaught error.
+ */
+export async function watch(page: Page, baseURL: string, failing: () => boolean = () => false) {
   const problems: string[] = [];
   // Statistics scripts exist only on Vercel.
   await page.route(/\/_vercel\//, (route) =>
@@ -9,10 +12,12 @@ export async function watch(page: Page, baseURL: string) {
   );
   page.on("pageerror", (error) => problems.push(`uncaught: ${error.message}`));
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(`console: ${message.text()}`);
+    if (message.type() !== "error") return;
+    if (failing() && message.text().startsWith("Failed to load resource")) return;
+    problems.push(`console: ${message.text()}`);
   });
   page.on("response", (response) => {
-    if (response.status() >= 400 && response.url().startsWith(baseURL))
+    if (!failing() && response.status() >= 400 && response.url().startsWith(baseURL))
       problems.push(`${response.status()} ${response.url()}`);
   });
   return async function check() {
@@ -39,14 +44,14 @@ export async function ready(page: Page) {
 }
 
 // Every test also fails on an uncaught error, a console error, a failed request to this app, or sideways scrolling.
-export const test = base.extend<{ clean: void; outage: boolean }>({
-  // A test about a failing server (outage) expects its own requests to fail; uncaught errors still count.
+// `test.use({ outage: true })` is for tests that make requests fail on purpose.
+export const test = base.extend<{ outage: boolean; clean: void }>({
   outage: [false, { option: true }],
   clean: [
     async ({ page, baseURL, outage }, use) => {
-      const check = await watch(page, baseURL!);
+      const check = await watch(page, baseURL!, () => outage);
       await use();
-      if (!outage) await check();
+      await check();
     },
     { auto: true },
   ],
