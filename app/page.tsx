@@ -39,7 +39,15 @@ const noSubscribe = () => () => {};
 let cachedHookId: string | null = null;
 
 function clientHookId() {
-  cachedHookId ??= ensureHookId(window.localStorage, () => crypto.randomUUID());
+  if (cachedHookId) return cachedHookId;
+  // A browser that blocks storage (some private modes) still gets an address, kept until the tab is closed.
+  let storage: Storage | undefined;
+  try {
+    storage = window.localStorage;
+  } catch {
+    storage = undefined;
+  }
+  cachedHookId = ensureHookId(storage, () => crypto.randomUUID()) ?? crypto.randomUUID();
   return cachedHookId;
 }
 
