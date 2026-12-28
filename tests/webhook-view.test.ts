@@ -31,10 +31,16 @@ describe("ensureHookId", () => {
 });
 
 describe("tabStore", () => {
-  it("keeps the id in the tab name, and ignores a name set by something else", () => {
-    const tab = { name: "someone-else" };
-    expect(ensureHookId(tabStore(tab), () => "first")).toBe("first");
-    expect(ensureHookId(tabStore(tab), () => "second")).toBe("first");
+  it("keeps the id in the history state, beside what is already there", () => {
+    const history = {
+      state: { router: true } as Record<string, unknown>,
+      replaceState(state: Record<string, unknown>) {
+        this.state = state;
+      },
+    };
+    expect(ensureHookId(tabStore(history), () => "first")).toBe("first");
+    expect(ensureHookId(tabStore(history), () => "second")).toBe("first");
+    expect(history.state.router).toBe(true);
   });
 });
 

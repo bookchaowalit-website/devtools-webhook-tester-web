@@ -156,6 +156,18 @@ test("a browser that blocks storage still gets a working address", async ({ page
   await ready(page);
   await expect(page.locator(".wh-url")).toHaveText(address);
   await expect(queue(page).getByRole("button")).toHaveCount(1);
+  // An in-page link makes a new history entry; a reload there keeps the address too.
+  await page.locator(".as-skip").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+  // `hashchange` comes after the URL has changed.
+  await expect
+    .poll(() => page.evaluate(() => history.state?.["webhook-tester-hook-id"]))
+    .toBeTruthy();
+  await page.reload();
+  await ready(page);
+  await expect(page.locator(".wh-url")).toHaveText(address);
+  expect(await page.evaluate(() => window.name)).toBe("");
 });
 
 test("a damaged saved address is replaced by a valid one", async ({ page }) => {

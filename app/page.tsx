@@ -48,7 +48,7 @@ function clientHookId() {
     storage = undefined;
   }
   const makeId = () => crypto.randomUUID();
-  cachedHookId = ensureHookId(storage, makeId) ?? ensureHookId(tabStore(window), makeId) ?? makeId();
+  cachedHookId = ensureHookId(storage, makeId) ?? ensureHookId(tabStore(window.history), makeId) ?? makeId();
   return cachedHookId;
 }
 
@@ -98,6 +98,15 @@ export default function Home() {
       setConnection("error");
     }
   }, []);
+
+  // An in-page link starts a history entry with no state: put the id there too, for browsers that block storage.
+  useEffect(() => {
+    if (!hookId) return;
+    const keep = () => void ensureHookId(tabStore(window.history), () => hookId);
+    keep();
+    window.addEventListener("hashchange", keep);
+    return () => window.removeEventListener("hashchange", keep);
+  }, [hookId]);
 
   useEffect(() => {
     if (!hookId) return;

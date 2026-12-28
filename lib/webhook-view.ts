@@ -19,16 +19,14 @@ export function ensureHookId(storage: KeyValueStore | undefined, makeId: () => s
 }
 
 /**
- * Keeps the id in `window.name`, which lasts across reloads of a tab and needs no storage permission.
- * For browsers that block storage, where sessionStorage is blocked as well.
+ * Keeps the id in this tab's `history.state`, which lasts across reloads, needs no storage permission and is
+ * readable only by this site. For browsers that block storage, where sessionStorage is blocked as well.
  */
-export function tabStore(tab: { name: string }): KeyValueStore {
-  const prefix = HOOK_ID_STORAGE + ":";
+export function tabStore(history: Pick<History, "state" | "replaceState">): KeyValueStore {
   return {
-    getItem: () => (tab.name.startsWith(prefix) ? tab.name.slice(prefix.length) : null),
-    setItem: (_key, id) => {
-      tab.name = prefix + id;
-    },
+    getItem: (key) => history.state?.[key] ?? null,
+    // Whatever else is in the state (the router's own entries) stays.
+    setItem: (key, id) => history.replaceState({ ...history.state, [key]: id }, ""),
   };
 }
 
