@@ -100,9 +100,14 @@ export default function Home() {
   }, []);
 
   // An in-page link starts a history entry with no state: put the id there too, for browsers that block storage.
+  // The router's state goes with it, because Next.js reloads on Back or Forward to an entry that has state but not its own.
   useEffect(() => {
     if (!hookId) return;
-    const keep = () => void ensureHookId(tabStore(window.history), () => hookId);
+    const routerState = window.history.state;
+    const keep = () => {
+      if (!window.history.state) window.history.replaceState(routerState, "");
+      ensureHookId(tabStore(window.history), () => hookId);
+    };
     keep();
     window.addEventListener("hashchange", keep);
     return () => window.removeEventListener("hashchange", keep);

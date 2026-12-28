@@ -170,6 +170,23 @@ test("a browser that blocks storage still gets a working address", async ({ page
   expect(await page.evaluate(() => window.name)).toBe("");
 });
 
+test("Back and Forward over an in-page link do not reload the page", async ({ page }) => {
+  await open(page);
+  await hookIdOf(page);
+  await page.evaluate(() => Object.assign(window, { samePage: true }));
+  await page.locator(".as-skip").focus();
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() => page.evaluate(() => history.state?.["webhook-tester-hook-id"]))
+    .toBeTruthy();
+  await page.goBack();
+  await page.goForward();
+  await expect(page).toHaveURL(/#main$/);
+  // A reload would start a moment after the navigation, so give it time to happen.
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => "samePage" in window)).toBe(true);
+});
+
 test("a damaged saved address is replaced by a valid one", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("webhook-tester-hook-id", "../../bad id"));
   await open(page);
