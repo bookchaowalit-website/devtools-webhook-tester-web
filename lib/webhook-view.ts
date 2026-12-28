@@ -18,6 +18,20 @@ export function ensureHookId(storage: KeyValueStore | undefined, makeId: () => s
   }
 }
 
+/**
+ * Keeps the id in `window.name`, which lasts across reloads of a tab and needs no storage permission.
+ * For browsers that block storage, where sessionStorage is blocked as well.
+ */
+export function tabStore(tab: { name: string }): KeyValueStore {
+  const prefix = HOOK_ID_STORAGE + ":";
+  return {
+    getItem: () => (tab.name.startsWith(prefix) ? tab.name.slice(prefix.length) : null),
+    setItem: (_key, id) => {
+      tab.name = prefix + id;
+    },
+  };
+}
+
 export function formatTime(timestamp: number) {
   return new Date(timestamp).toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }

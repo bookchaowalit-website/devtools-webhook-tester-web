@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppFoot, AppTop, Pill } from "@/components/app-shell";
 import { MAX_CLEAR_IDS } from "@/lib/webhook-store";
-import { ensureHookId, formatHeaders, formatTime, parseRequestList, tryPrettyJson } from "@/lib/webhook-view";
+import { ensureHookId, formatHeaders, formatTime, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
 
 interface CapturedRequest {
   id: string;
@@ -40,14 +40,15 @@ let cachedHookId: string | null = null;
 
 function clientHookId() {
   if (cachedHookId) return cachedHookId;
-  // A browser that blocks storage (some private modes) still gets an address, kept until the tab is closed.
+  // A browser that blocks storage (some private modes) still gets an address, kept in the tab so a reload finds it.
   let storage: Storage | undefined;
   try {
     storage = window.localStorage;
   } catch {
     storage = undefined;
   }
-  cachedHookId = ensureHookId(storage, () => crypto.randomUUID()) ?? crypto.randomUUID();
+  const makeId = () => crypto.randomUUID();
+  cachedHookId = ensureHookId(storage, makeId) ?? ensureHookId(tabStore(window), makeId) ?? makeId();
   return cachedHookId;
 }
 

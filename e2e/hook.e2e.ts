@@ -56,9 +56,11 @@ test("a real sender's request shows method, headers and body, with credentials r
   await expect(detail).toContainText("x-github-event: push");
   await expect(detail).toContainText("authorization: [redacted]");
   await expect(detail).toContainText("x-api-key: [redacted]");
+  await expect(detail).toContainText("cookie: [redacted]");
   await expect(detail).toContainText("plain text ✓ ไทย");
   await expect(detail).toContainText("Text");
   await expect(detail).not.toContainText("sk_live_SECRET");
+  await expect(detail).not.toContainText("sid=abc");
   await expect(detail).not.toContainText("203.0.113.9");
 
   // Newest first; an empty body is said plainly; a second request is selectable.
@@ -147,6 +149,13 @@ test("a browser that blocks storage still gets a working address", async ({ page
   await open(page);
   await expect(page.locator(".wh-url")).toContainText("/api/hook/");
   await expect(page.getByRole("button", { name: "Send test" })).toBeEnabled();
+  const address = await page.locator(".wh-url").innerText();
+  await page.getByRole("button", { name: "Send test" }).click();
+  await expect(queue(page).getByRole("button")).toHaveCount(1);
+  await page.reload();
+  await ready(page);
+  await expect(page.locator(".wh-url")).toHaveText(address);
+  await expect(queue(page).getByRole("button")).toHaveCount(1);
 });
 
 test("a damaged saved address is replaced by a valid one", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOOK_ID_STORAGE, ensureHookId, formatHeaders, parseRequestList, tryPrettyJson } from "@/lib/webhook-view";
+import { HOOK_ID_STORAGE, ensureHookId, formatHeaders, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -27,6 +27,14 @@ describe("ensureHookId", () => {
     expect(ensureHookId(undefined, () => "x")).toBeNull();
     const blocked = { getItem: () => { throw new Error("blocked"); }, setItem: () => {} };
     expect(ensureHookId(blocked, () => "x")).toBeNull();
+  });
+});
+
+describe("tabStore", () => {
+  it("keeps the id in the tab name, and ignores a name set by something else", () => {
+    const tab = { name: "someone-else" };
+    expect(ensureHookId(tabStore(tab), () => "first")).toBe("first");
+    expect(ensureHookId(tabStore(tab), () => "second")).toBe("first");
   });
 });
 
