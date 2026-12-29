@@ -5,7 +5,7 @@
 **One line:** a telegraph and post office desk — deep navy and signal orange, the capture address on an
 airmail-striped slip, and every incoming request an envelope with a postmark.
 
-- **Fonts** (`next/font/google` in `app/layout.tsx`): Barlow Condensed 600/700 for headings, the brand, buttons and
+- **Fonts** (`app/fonts.ts`, files in `public/fonts`): Barlow Condensed 600/700 for headings, the brand, buttons and
   postmarks; Barlow 400/500/600 for reading text; Courier Prime 400/700 (a typewriter mono) for the address,
   request ids, times and payloads.
 - **Palette** (tokens at the end of `app/globals.css`, re-pointing the App shell's `--as-*`; WCAG light / dark):
