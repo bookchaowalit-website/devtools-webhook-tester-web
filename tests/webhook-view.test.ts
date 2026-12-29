@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { HOOK_ID_STORAGE, ensureHookId, formatHeaders, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
+import { describe, expect, it, vi } from "vitest";
+import { HOOK_ID_STORAGE, cookieStore, ensureHookId, formatHeaders, makeHookId, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -27,6 +27,32 @@ describe("ensureHookId", () => {
     expect(ensureHookId(undefined, () => "x")).toBeNull();
     const blocked = { getItem: () => { throw new Error("blocked"); }, setItem: () => {} };
     expect(ensureHookId(blocked, () => "x")).toBeNull();
+  });
+});
+
+describe("makeHookId", () => {
+  it("still makes an id where crypto.randomUUID is missing (plain http)", () => {
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      const id = makeHookId();
+      expect(id).toMatch(/^[0-9a-f]{32}$/);
+      expect(makeHookId()).not.toBe(id);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("cookieStore", () => {
+  it("keeps the id in a cookie, and gives up when cookies are blocked", () => {
+    let jar = "other=1";
+    const doc = {
+      get cookie() { return jar; },
+      set cookie(value: string) { jar += "; " + value.split(";")[0]; },
+    };
+    expect(ensureHookId(cookieStore(doc), () => "first")).toBe("first");
+    expect(ensureHookId(cookieStore(doc), () => "second")).toBe("first");
+    expect(ensureHookId(cookieStore({ get cookie() { return ""; }, set cookie(_: string) {} }), () => "x")).toBeNull();
   });
 });
 

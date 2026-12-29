@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppFoot, AppTop, Pill } from "@/components/app-shell";
 import { MAX_CLEAR_IDS } from "@/lib/webhook-store";
-import { ensureHookId, formatHeaders, formatTime, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
+import { cookieStore, ensureHookId, formatHeaders, formatTime, makeHookId, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
 
 interface CapturedRequest {
   id: string;
@@ -37,24 +37,31 @@ const SAMPLE_REQUEST: CapturedRequest & { path: string } = {
 
 const noSubscribe = () => () => {};
 let cachedHookId: string | null = null;
+/** True when neither storage nor a cookie can hold the id, so this tab's history does. */
+let idInHistory = false;
 
 function clientHookId() {
   if (cachedHookId) return cachedHookId;
-  // A browser that blocks storage (some private modes) still gets an address, kept in the tab so a reload finds it.
   let storage: Storage | undefined;
   try {
     storage = window.localStorage;
   } catch {
     storage = undefined;
   }
-  const makeId = () => crypto.randomUUID();
-  cachedHookId = ensureHookId(storage, makeId) ?? ensureHookId(tabStore(window.history), makeId) ?? makeId();
+  // A browser that blocks storage (some private modes) still gets an address: a session cookie finds it again on a
+  // later visit, and where cookies are blocked too, this tab's history finds it after a reload.
+  cachedHookId = ensureHookId(storage, makeHookId) ?? ensureHookId(cookieStore(document, window.location.protocol === "https:"), makeHookId);
+  if (!cachedHookId) {
+    idInHistory = true;
+    cachedHookId = ensureHookId(tabStore(window.history), makeHookId) ?? makeHookId();
+  }
   return cachedHookId;
 }
 
 /** Test hook: forget the cached id so the next mount reads storage again. */
 export function resetHookIdCache() {
   cachedHookId = null;
+  idInHistory = false;
 }
 
 const CONNECTION_TEXT: Record<Connection, { tone: "green" | "amber" | "grey"; text: string }> = {
@@ -99,10 +106,10 @@ export default function Home() {
     }
   }, []);
 
-  // An in-page link starts a history entry with no state: put the id there too, for browsers that block storage.
+  // An in-page link starts a history entry with no state: put the id there too, when history is what holds it.
   // The router's state goes with it, because Next.js reloads on Back or Forward to an entry that has state but not its own.
   useEffect(() => {
-    if (!hookId) return;
+    if (!hookId || !idInHistory) return;
     const routerState = window.history.state;
     const keep = () => {
       if (!window.history.state) window.history.replaceState(routerState, "");

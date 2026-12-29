@@ -18,9 +18,30 @@ export function ensureHookId(storage: KeyValueStore | undefined, makeId: () => s
   }
 }
 
+/** A new capture id. `crypto.randomUUID` exists only on https and localhost, so a plain-http address uses random bytes. */
+export function makeHookId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Keeps the id in a session cookie of this host, so a later visit finds it when the browser blocks storage but
+ * allows cookies. Throws when the cookie does not stick.
+ */
+export function cookieStore(doc: Pick<Document, "cookie">, secure = false): KeyValueStore {
+  const getItem = (key: string) => doc.cookie.split("; ").find((pair) => pair.startsWith(key + "="))?.slice(key.length + 1) ?? null;
+  return {
+    getItem,
+    setItem: (key, id) => {
+      doc.cookie = `${key}=${id}; Path=/; SameSite=Lax${secure ? "; Secure" : ""}`;
+      if (getItem(key) !== id) throw new Error("cookies are blocked");
+    },
+  };
+}
+
 /**
  * Keeps the id in this tab's `history.state`, which lasts across reloads, needs no storage permission and is
- * readable only by this site. For browsers that block storage, where sessionStorage is blocked as well.
+ * readable only by this site. For browsers that block storage and cookies, where sessionStorage is blocked as well.
  */
 export function tabStore(history: Pick<History, "state" | "replaceState">): KeyValueStore {
   return {

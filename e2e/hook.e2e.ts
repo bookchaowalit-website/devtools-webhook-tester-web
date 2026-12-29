@@ -138,14 +138,25 @@ test.describe("server outage", () => {
   });
 });
 
-test("a browser that blocks storage still gets a working address", async ({ page }) => {
-  await page.addInitScript(() => {
+const blockStorage = (page: Page) =>
+  page.addInitScript(() => {
     const blocked = () => {
       throw new DOMException("blocked", "SecurityError");
     };
     Storage.prototype.getItem = blocked;
     Storage.prototype.setItem = blocked;
   });
+const blockCookies = (page: Page) =>
+  page.addInitScript(() =>
+    Object.defineProperty(Document.prototype, "cookie", { get: () => "", set: () => {} }),
+  );
+const historyId = (page: Page) =>
+  page.evaluate(() => history.state?.["webhook-tester-hook-id"] ?? null);
+
+test("a browser that blocks storage keeps one address, also when the visitor comes back", async ({
+  page,
+}) => {
+  await blockStorage(page);
   await open(page);
   await expect(page.locator(".wh-url")).toContainText("/api/hook/");
   await expect(page.getByRole("button", { name: "Send test" })).toBeEnabled();
@@ -156,36 +167,72 @@ test("a browser that blocks storage still gets a working address", async ({ page
   await ready(page);
   await expect(page.locator(".wh-url")).toHaveText(address);
   await expect(queue(page).getByRole("button")).toHaveCount(1);
+  // A new visit in the same tab: a new history entry, so only the cookie can know the address.
+  await page.goto("about:blank");
+  await open(page);
+  await expect(page.locator(".wh-url")).toHaveText(address);
+  expect(await historyId(page)).toBeNull();
+  expect(await page.evaluate(() => window.name)).toBe("");
+});
+
+test("with cookies blocked too, the address survives reloads and in-page links", async ({
+  page,
+}) => {
+  await blockStorage(page);
+  await blockCookies(page);
+  await open(page);
+  await expect(page.locator(".wh-url")).toContainText("/api/hook/");
+  const address = await page.locator(".wh-url").innerText();
+  await page.reload();
+  await ready(page);
+  await expect(page.locator(".wh-url")).toHaveText(address);
   // An in-page link makes a new history entry; a reload there keeps the address too.
   await page.locator(".as-skip").focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#main$/);
   // `hashchange` comes after the URL has changed.
-  await expect
-    .poll(() => page.evaluate(() => history.state?.["webhook-tester-hook-id"]))
-    .toBeTruthy();
+  await expect.poll(() => historyId(page)).toBeTruthy();
   await page.reload();
   await ready(page);
   await expect(page.locator(".wh-url")).toHaveText(address);
   expect(await page.evaluate(() => window.name)).toBe("");
 });
 
-test("Back and Forward over an in-page link do not reload the page", async ({ page }) => {
+test("a plain-http address, without crypto.randomUUID, gets an address too", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined });
+  });
+  await blockStorage(page);
+  await blockCookies(page);
   await open(page);
-  await hookIdOf(page);
-  await page.evaluate(() => Object.assign(window, { samePage: true }));
-  await page.locator(".as-skip").focus();
-  await page.keyboard.press("Enter");
-  await expect
-    .poll(() => page.evaluate(() => history.state?.["webhook-tester-hook-id"]))
-    .toBeTruthy();
-  await page.goBack();
-  await page.goForward();
-  await expect(page).toHaveURL(/#main$/);
-  // A reload would start a moment after the navigation, so give it time to happen.
-  await page.waitForTimeout(1000);
-  expect(await page.evaluate(() => "samePage" in window)).toBe(true);
+  await expect(page.locator(".wh-url")).toContainText(/\/api\/hook\/[0-9a-f]{32}$/);
 });
+
+for (const blocked of [false, true]) {
+  test(`Back and Forward over an in-page link do not reload the page${blocked ? " (history holds the address)" : ""}`, async ({
+    page,
+  }) => {
+    if (blocked) {
+      await blockStorage(page);
+      await blockCookies(page);
+    }
+    await open(page);
+    await expect(page.locator(".wh-url")).toContainText("/api/hook/");
+    await page.evaluate(() => Object.assign(window, { samePage: true }));
+    await page.locator(".as-skip").focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/#main$/);
+    // With working storage the id is not copied into the history.
+    if (blocked) await expect.poll(() => historyId(page)).toBeTruthy();
+    else expect(await historyId(page)).toBeNull();
+    await page.goBack();
+    await page.goForward();
+    await expect(page).toHaveURL(/#main$/);
+    // A reload would start a moment after the navigation, so give it time to happen.
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => "samePage" in window)).toBe(true);
+  });
+}
 
 test("a damaged saved address is replaced by a valid one", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("webhook-tester-hook-id", "../../bad id"));
