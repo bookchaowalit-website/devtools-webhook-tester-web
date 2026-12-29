@@ -8,7 +8,8 @@ export default defineConfig({
   testMatch: "*.e2e.ts",
   outputDir: "../test-results",
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // No second try: a check that fails once is a failure.
+  retries: 0,
   reporter: "list",
   use: { baseURL: `http://127.0.0.1:${port}`, contextOptions: { reducedMotion: "reduce" } },
   projects: [
@@ -24,6 +25,7 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}`,
     timeout: 240_000,
     reuseExistingServer: false,
-    env: { NEXT_TELEMETRY_DISABLED: "1" },
+    // No error-report address, so a failing test reports nothing to the live project.
+    env: { NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_SENTRY_DSN: "" },
   },
 });

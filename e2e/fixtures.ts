@@ -19,6 +19,14 @@ export async function watch(page: Page, baseURL: string, aborting = false) {
     if (aborting && aborted) return;
     problems.push(`console: ${message.text()}`);
   });
+  // A request that never got an answer. ERR_ABORTED is the browser dropping one itself, e.g. on leaving the page.
+  page.on("requestfailed", (request) => {
+    const why = request.failure()?.errorText ?? "";
+    if (aborting && why === "net::ERR_FAILED" && request.url().startsWith(`${baseURL}/api/hook/`))
+      return;
+    if (request.url().startsWith(baseURL) && !why.includes("ERR_ABORTED"))
+      problems.push(`${why} ${request.url()}`);
+  });
   page.on("response", (response) => {
     if (response.status() >= 400 && response.url().startsWith(baseURL))
       problems.push(`${response.status()} ${response.url()}`);
