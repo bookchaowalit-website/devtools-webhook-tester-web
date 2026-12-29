@@ -49,10 +49,16 @@ function clientHookId() {
     storage = undefined;
   }
   // A browser that blocks storage (some private modes) still gets an address, kept in this tab's history so a reload
-  // finds it. When storage works again, that entry is read before a new address is made.
+  // finds it. That entry wins over storage once storage works again.
   const tab = tabStore(window.history);
-  const fromTab = () => ensureHookId({ getItem: tab.getItem, setItem: () => {} }, makeHookId) ?? makeHookId();
-  cachedHookId = ensureHookId(storage, fromTab);
+  // An address this tab made while storage was blocked stays this tab's, even when storage holds an older one.
+  const made = ensureHookId({ getItem: tab.getItem, setItem: () => {} }, () => "");
+  if (made) {
+    ensureHookId(storage, () => made);
+    idInHistory = true;
+    return (cachedHookId = made);
+  }
+  cachedHookId = ensureHookId(storage, makeHookId);
   if (!cachedHookId) {
     idInHistory = true;
     cachedHookId = ensureHookId(tab, makeHookId) ?? makeHookId();
