@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { HOOK_ID_STORAGE, ensureHookId, formatHeaders, parseRequestList, tryPrettyJson } from "@/lib/webhook-view";
+import { describe, expect, it, vi } from "vitest";
+import { HOOK_ID_STORAGE, ensureHookId, formatHeaders, makeHookId, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -27,6 +27,33 @@ describe("ensureHookId", () => {
     expect(ensureHookId(undefined, () => "x")).toBeNull();
     const blocked = { getItem: () => { throw new Error("blocked"); }, setItem: () => {} };
     expect(ensureHookId(blocked, () => "x")).toBeNull();
+  });
+});
+
+describe("makeHookId", () => {
+  it("still makes an id where crypto.randomUUID is missing (plain http)", () => {
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      const id = makeHookId();
+      expect(id).toMatch(/^[0-9a-f]{32}$/);
+      expect(makeHookId()).not.toBe(id);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("tabStore", () => {
+  it("keeps the id in the history state, beside what is already there", () => {
+    const history = {
+      state: { router: true } as Record<string, unknown>,
+      replaceState(state: Record<string, unknown>) {
+        this.state = state;
+      },
+    };
+    expect(ensureHookId(tabStore(history), () => "first")).toBe("first");
+    expect(ensureHookId(tabStore(history), () => "second")).toBe("first");
+    expect(history.state.router).toBe(true);
   });
 });
 

@@ -18,6 +18,24 @@ export function ensureHookId(storage: KeyValueStore | undefined, makeId: () => s
   }
 }
 
+/** A new capture id. `crypto.randomUUID` exists only on https and localhost, so a plain-http address uses random bytes. */
+export function makeHookId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Keeps the id in this tab's `history.state`, which lasts across reloads, needs no storage permission and is
+ * readable only by this site. For browsers that block storage, where sessionStorage is blocked as well.
+ */
+export function tabStore(history: Pick<History, "state" | "replaceState">): KeyValueStore {
+  return {
+    getItem: (key) => history.state?.[key] ?? null,
+    // Whatever else is in the state (the router's own entries) stays.
+    setItem: (key, id) => history.replaceState({ ...history.state, [key]: id }, ""),
+  };
+}
+
 export function formatTime(timestamp: number) {
   return new Date(timestamp).toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }

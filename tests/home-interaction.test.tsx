@@ -308,3 +308,19 @@ describe("clear queue placement", () => {
     expect(host.querySelector(".wh-clear-note")!.textContent).toBe("Clear queue deletes these requests for good, unless you press Undo within 6 s.");
   });
 });
+
+describe("an address made while storage was blocked", () => {
+  afterEach(() => window.history.replaceState(null, ""));
+
+  it("stays this tab's address when storage, holding an older one, works again", async () => {
+    act(() => root.unmount());
+    resetHookIdCache();
+    window.history.replaceState({ [HOOK_ID_STORAGE]: "tab-address" }, "");
+    calls = [];
+    root = createRoot(host);
+    act(() => root.render(<Home />));
+    await flush(0);
+    expect(calls[0].url).toBe("/api/hook/tab-address/requests");
+    expect(localStorage.getItem(HOOK_ID_STORAGE)).toBe(HOOK);
+  });
+});
