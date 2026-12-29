@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { HOOK_ID_STORAGE, cookieStore, ensureHookId, formatHeaders, makeHookId, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
+import { HOOK_ID_STORAGE, ensureHookId, formatHeaders, makeHookId, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -40,19 +40,6 @@ describe("makeHookId", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-});
-
-describe("cookieStore", () => {
-  it("keeps the id in a cookie, and gives up when cookies are blocked", () => {
-    let jar = "other=1";
-    const doc = {
-      get cookie() { return jar; },
-      set cookie(value: string) { jar += "; " + value.split(";")[0]; },
-    };
-    expect(ensureHookId(cookieStore(doc), () => "first")).toBe("first");
-    expect(ensureHookId(cookieStore(doc), () => "second")).toBe("first");
-    expect(ensureHookId(cookieStore({ get cookie() { return ""; }, set cookie(_: string) {} }), () => "x")).toBeNull();
   });
 });
 

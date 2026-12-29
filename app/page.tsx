@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppFoot, AppTop, Pill } from "@/components/app-shell";
 import { MAX_CLEAR_IDS } from "@/lib/webhook-store";
-import { cookieStore, ensureHookId, formatHeaders, formatTime, makeHookId, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
+import { ensureHookId, formatHeaders, formatTime, makeHookId, parseRequestList, tabStore, tryPrettyJson } from "@/lib/webhook-view";
 
 interface CapturedRequest {
   id: string;
@@ -37,7 +37,7 @@ const SAMPLE_REQUEST: CapturedRequest & { path: string } = {
 
 const noSubscribe = () => () => {};
 let cachedHookId: string | null = null;
-/** True when neither storage nor a cookie can hold the id, so this tab's history does. */
+/** True when storage cannot hold the id, so this tab's history does. */
 let idInHistory = false;
 
 function clientHookId() {
@@ -48,12 +48,14 @@ function clientHookId() {
   } catch {
     storage = undefined;
   }
-  // A browser that blocks storage (some private modes) still gets an address: a session cookie finds it again on a
-  // later visit, and where cookies are blocked too, this tab's history finds it after a reload.
-  cachedHookId = ensureHookId(storage, makeHookId) ?? ensureHookId(cookieStore(document, window.location.protocol === "https:"), makeHookId);
+  // A browser that blocks storage (some private modes) still gets an address, kept in this tab's history so a reload
+  // finds it. When storage works again, that entry is read before a new address is made.
+  const tab = tabStore(window.history);
+  const fromTab = () => ensureHookId({ getItem: tab.getItem, setItem: () => {} }, makeHookId) ?? makeHookId();
+  cachedHookId = ensureHookId(storage, fromTab);
   if (!cachedHookId) {
     idInHistory = true;
-    cachedHookId = ensureHookId(tabStore(window.history), makeHookId) ?? makeHookId();
+    cachedHookId = ensureHookId(tab, makeHookId) ?? makeHookId();
   }
   return cachedHookId;
 }

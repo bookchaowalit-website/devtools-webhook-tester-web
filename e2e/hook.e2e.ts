@@ -146,14 +146,10 @@ const blockStorage = (page: Page) =>
     Storage.prototype.getItem = blocked;
     Storage.prototype.setItem = blocked;
   });
-const blockCookies = (page: Page) =>
-  page.addInitScript(() =>
-    Object.defineProperty(Document.prototype, "cookie", { get: () => "", set: () => {} }),
-  );
 const historyId = (page: Page) =>
   page.evaluate(() => history.state?.["webhook-tester-hook-id"] ?? null);
 
-test("a browser that blocks storage keeps one address, also when the visitor comes back", async ({
+test("a browser that blocks storage keeps one address across reloads and in-page links", async ({
   page,
 }) => {
   await blockStorage(page);
@@ -167,25 +163,6 @@ test("a browser that blocks storage keeps one address, also when the visitor com
   await ready(page);
   await expect(page.locator(".wh-url")).toHaveText(address);
   await expect(queue(page).getByRole("button")).toHaveCount(1);
-  // A new visit in the same tab: a new history entry, so only the cookie can know the address.
-  await page.goto("about:blank");
-  await open(page);
-  await expect(page.locator(".wh-url")).toHaveText(address);
-  expect(await historyId(page)).toBeNull();
-  expect(await page.evaluate(() => window.name)).toBe("");
-});
-
-test("with cookies blocked too, the address survives reloads and in-page links", async ({
-  page,
-}) => {
-  await blockStorage(page);
-  await blockCookies(page);
-  await open(page);
-  await expect(page.locator(".wh-url")).toContainText("/api/hook/");
-  const address = await page.locator(".wh-url").innerText();
-  await page.reload();
-  await ready(page);
-  await expect(page.locator(".wh-url")).toHaveText(address);
   // An in-page link makes a new history entry; a reload there keeps the address too.
   await page.locator(".as-skip").focus();
   await page.keyboard.press("Enter");
@@ -195,7 +172,31 @@ test("with cookies blocked too, the address survives reloads and in-page links",
   await page.reload();
   await ready(page);
   await expect(page.locator(".wh-url")).toHaveText(address);
+  // No cookie: one could be set by another site on the parent domain, which could then read the captures.
+  expect(await page.context().cookies()).toEqual([]);
   expect(await page.evaluate(() => window.name)).toBe("");
+});
+
+test("when storage works again, the tab keeps the address it had", async ({ page }) => {
+  // Blocked until the test names the window; the name lasts across the reload.
+  await page.addInitScript(() => {
+    if (window.name === "storage-works") return;
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    Storage.prototype.getItem = blocked;
+    Storage.prototype.setItem = blocked;
+  });
+  await open(page);
+  await expect(page.locator(".wh-url")).toContainText("/api/hook/");
+  const address = await page.locator(".wh-url").innerText();
+  await page.evaluate(() => {
+    window.name = "storage-works";
+  });
+  await page.reload();
+  await ready(page);
+  await expect(page.locator(".wh-url")).toHaveText(address);
+  expect(address).toContain(await hookIdOf(page));
 });
 
 test("a plain-http address, without crypto.randomUUID, gets an address too", async ({ page }) => {
@@ -203,7 +204,6 @@ test("a plain-http address, without crypto.randomUUID, gets an address too", asy
     Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined });
   });
   await blockStorage(page);
-  await blockCookies(page);
   await open(page);
   await expect(page.locator(".wh-url")).toContainText(/\/api\/hook\/[0-9a-f]{32}$/);
 });
@@ -212,10 +212,7 @@ for (const blocked of [false, true]) {
   test(`Back and Forward over an in-page link do not reload the page${blocked ? " (history holds the address)" : ""}`, async ({
     page,
   }) => {
-    if (blocked) {
-      await blockStorage(page);
-      await blockCookies(page);
-    }
+    if (blocked) await blockStorage(page);
     await open(page);
     await expect(page.locator(".wh-url")).toContainText("/api/hook/");
     await page.evaluate(() => Object.assign(window, { samePage: true }));
