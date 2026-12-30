@@ -14,7 +14,9 @@ function killTree(root) {
   const all = rows.trim().split("\n").map((row) => row.trim().split(/\s+/).map(Number));
   const tree = [root];
   for (const pid of tree) for (const [child, parent] of all) if (parent === pid) tree.push(child);
-  const groups = new Set(all.filter(([pid]) => tree.includes(pid)).map(([, , group]) => group));
+  // Playwright leads its own group, so that one is known even where `ps` is missing.
+  const groups = new Set([root]);
+  for (const [pid, , group] of all) if (tree.includes(pid)) groups.add(group);
   for (const group of groups) {
     try {
       process.kill(-group, "SIGKILL");
