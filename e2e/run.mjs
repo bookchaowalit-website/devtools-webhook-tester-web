@@ -7,15 +7,17 @@ const cli = join(
   dirname(createRequire(import.meta.url).resolve("@playwright/test/package.json")),
   "cli.js",
 );
-// Playwright and everything below it. The site it starts sits in a process group of its own, so a group signal misses it.
+// Ends Playwright and all it started, by process group: the site has a group of its own, and a group signal also
+// reaches a process that starts while this runs. (Nothing can tidy up after a SIGKILL of this script itself.)
 function killTree(root) {
-  const rows = spawnSync("ps", ["-eo", "pid=,ppid="], { encoding: "utf8" }).stdout ?? "";
-  const parents = rows.trim().split("\n").map((row) => row.trim().split(/\s+/).map(Number));
+  const rows = spawnSync("ps", ["-eo", "pid=,ppid=,pgid="], { encoding: "utf8" }).stdout ?? "";
+  const all = rows.trim().split("\n").map((row) => row.trim().split(/\s+/).map(Number));
   const tree = [root];
-  for (const pid of tree) for (const [child, parent] of parents) if (parent === pid) tree.push(child);
-  for (const pid of tree) {
+  for (const pid of tree) for (const [child, parent] of all) if (parent === pid) tree.push(child);
+  const groups = new Set(all.filter(([pid]) => tree.includes(pid)).map(([, , group]) => group));
+  for (const group of groups) {
     try {
-      process.kill(pid, "SIGKILL");
+      process.kill(-group, "SIGKILL");
     } catch {
       // Already gone.
     }
