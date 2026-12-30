@@ -27,7 +27,7 @@ code and tests already hold; it adds no new promise. A named test checks the mai
 ### AC-03 Credentials are not stored
 
 - **Given / when:** A request carries authorization, cookie, API key or token headers, or proxy headers with the sender's IP.
-- **Then:** Credential headers are stored as `[redacted]`. The sender IP headers named in `lib/redact-headers.ts` and `x-vercel-*` headers are not stored. The body is not searched for secrets.
+- **Then:** Credential headers whose names match the rules in `lib/redact-headers.ts` are stored as `[redacted]`. The sender IP headers named in `lib/redact-headers.ts` and `x-vercel-*` headers are not stored. The body is not searched for secrets.
 - **Checked by:**
   - `tests/hook-capture.test.ts`: "never stores credential header values"
   - `tests/hook-capture.test.ts`: "does not store the sender's IP address"
@@ -58,7 +58,7 @@ code and tests already hold; it adds no new promise. A named test checks the mai
 ### AC-06 Clear with Undo
 
 - **Given / when:** A user presses Clear queue.
-- **Then:** The listed requests are hidden at once. Undo brings them back within 6 s, or longer while the message has focus; otherwise they are deleted on the server. Requests that arrive meanwhile are kept, but if they push the queue past 50, hidden ones are lost.
+- **Then:** The listed requests are hidden at once. Undo brings them back within 6 s, or longer while the message has focus; otherwise, or when the page is left, they are deleted on the server. Requests that arrive meanwhile are kept, but if they push the queue past 50, hidden ones are lost.
 - **Checked by:**
   - `e2e/hook.e2e.ts`: "Clear queue can be undone, and otherwise really clears"
   - `tests/home-interaction.test.tsx`: "clears on the server after the Undo window, keeping requests that arrived meanwhile"
