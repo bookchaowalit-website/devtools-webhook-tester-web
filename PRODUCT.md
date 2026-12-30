@@ -18,8 +18,9 @@ A developer wiring up a webhook sender who wants to see exactly what arrives (me
    queue" (in the queue header) deletes them for good unless Undo is pressed within 6 s. While nothing has been captured,
    the page shows one labelled sample request (never stored or sent) that disappears when the first real one arrives.
 2. The capture route accepts GET, POST, PUT, PATCH and DELETE. Credential headers are stored as `[redacted]`, sender
-   IPs and `x-vercel-*` headers are dropped. Limits: 50 requests per hook, 200 hooks, 1 hour idle expiry, bodies cut
-   to 64 KiB (marked as truncated), hook ids 1-64 URL-safe characters.
+   IPs and `x-vercel-*` headers are dropped. Limits: 50 requests per hook, 200 hooks (can reach 201), 1 hour idle expiry
+   (renewed on each read; expired queues are dropped when the next request is captured), bodies cut at 65,536
+   characters (UTF-16 code units, marked as truncated), hook ids 1-64 URL-safe characters.
 3. `/api/mcp` answers JSON-RPC with `list_requests` and `get_request` over the same store and echoes the request id.
 4. Front-end and server errors go to Sentry (errors only; request, user, breadcrumbs, extra context and stack frame
    variables stripped, so webhook payloads and headers are never sent) when `NEXT_PUBLIC_SENTRY_DSN` is set.
@@ -28,7 +29,7 @@ A developer wiring up a webhook sender who wants to see exactly what arrives (me
 
 - No payload replay, response mocking or signature verification, and no real-time push (claims removed in the 2026-10
   card review). The page polls.
-- Not durable: requests disappear after an hour idle, on a cold start, or when another serverless instance answers.
+- Not durable: requests can be dropped after an hour with no capture or read, on a cold start, or when another serverless instance answers.
 - No privacy beyond the hook id: anyone who knows the URL can read and clear that queue.
 
 ## Known limits
