@@ -14,6 +14,10 @@ const SENSITIVE_EXACT = new Set([
 // Token-like names: x-api-key, x-auth-token, x-client-secret, x-session-id, ...
 const SENSITIVE_PATTERN = /(api[-_]?key|token|secret|passw(or)?d|session|credential|auth)/i;
 
+// Names with a word ending in "key": ocp-apim-subscription-key, x-functions-key, x-access-key-id, ... An idempotency
+// key is not a credential and is what a webhook developer comes to read, so it stays visible.
+const KEY_PATTERN = /(?<!idempotency[-_]?)keys?(?![a-z])/i;
+
 // Sender IP headers added by proxies, plus every x-vercel-* header: the
 // hosting edge injects the project's OIDC token, internal cache credentials,
 // proxy signatures and geo/IP data there, none of which the sender sent.
@@ -30,7 +34,7 @@ const DROPPED_PATTERN = /^x-vercel-/i;
 
 export function isSensitiveHeader(name: string): boolean {
   const key = name.toLowerCase();
-  return SENSITIVE_EXACT.has(key) || SENSITIVE_PATTERN.test(key);
+  return SENSITIVE_EXACT.has(key) || SENSITIVE_PATTERN.test(key) || KEY_PATTERN.test(key);
 }
 
 export function sanitizeHeaders(headers: Headers): Record<string, string> {

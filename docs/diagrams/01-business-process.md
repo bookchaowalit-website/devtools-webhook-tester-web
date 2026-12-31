@@ -13,7 +13,7 @@ flowchart LR
   SENDER["ระบบต้นทางส่ง webhook (GET/POST/PUT/PATCH/DELETE)"] --> CAP["/api/hook/id"]
   CAP -->|"id ไม่ใช่ 1-64 ตัวอักษร A-Z a-z 0-9 - _"| BAD["400"]
   CAP --> SAN["sanitizeHeaders ตามชื่อ header เท่านั้น: ชื่อตรงกฎ/แพตเทิร์น credential = [redacted], ตัด header IP ที่รู้จักและ x-vercel-* (header ชื่ออื่นเก็บค่าเดิม)"]
-  SAN --> STORE[("webhook-store ใน memory ต่อ instance: 50 req/hook, 200 hooks, idle เกิน 1 ชม. ถูก prune ตอนมี capture ใหม่ (อ่านไม่ลบ), body ตัดที่ 65,536 หน่วย UTF-16 ไม่ใช่ไบต์")]
+  SAN --> STORE[("webhook-store ใน memory ต่อ instance: 50 req/hook, 200 hooks, idle เกิน 1 ชม. ถูก prune ตอนมี capture ใหม่ (อ่านไม่ลบ), body ตัดที่ 65,536 หน่วย UTF-16 ไม่ใช่ไบต์ และไม่ตัดอีโมจิครึ่งตัว")]
   DEV --> POLL["หน้า poll GET /api/hook/id/requests ทุก 2.5 วินาที"]
   POLL --> STORE
   POLL -->|"เข้าถึง server ไม่ได้"| RETRY["แสดง Can't reach the server, retrying"]
