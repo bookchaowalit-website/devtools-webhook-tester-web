@@ -18,6 +18,8 @@ export default defineConfig({
       name: "desktop",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
+    // Over real HTTP against the same build: integration, API, contract and security tests in tests/.
+    { name: "http", testDir: "../tests", testMatch: "**/*.http.ts" },
   ],
   webServer: {
     command: `npm run build && npm run start -- -H 127.0.0.1 -p ${port}`,

@@ -55,3 +55,15 @@ describe("MCP route", () => {
     expect(bad.body).toMatchObject({ id: null, error: { code: -32700 } });
   });
 });
+
+describe("MCP notifications and null arguments", () => {
+  it("gives a notification no reply, and answers null arguments as invalid, not as a server fault", async () => {
+    const notice = await POST(
+      new NextRequest("https://webhook-tester.example/api/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) }),
+    );
+    expect(notice.status).toBe(202);
+    expect(await notice.text()).toBe("");
+    const empty = await rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_requests", arguments: null } });
+    expect(empty.body.error.code).toBe(-32602);
+  });
+});
