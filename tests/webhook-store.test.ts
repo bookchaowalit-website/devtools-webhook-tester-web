@@ -4,6 +4,7 @@ import { POST } from "@/app/api/hook/[id]/route";
 import { DELETE as clearRoute, GET as listRoute } from "@/app/api/hook/[id]/requests/route";
 import {
   MAX_BODY_CHARS,
+  MAX_HOOKS,
   MAX_REQUESTS_PER_HOOK,
   captureRequest,
   clearRequests,
@@ -47,6 +48,32 @@ describe("webhook store", () => {
     const [stored] = getRequests(HOOK);
     expect(stored.body).toHaveLength(MAX_BODY_CHARS);
     expect(stored.truncated).toBe(true);
+  });
+
+  it("never cuts an emoji in half", () => {
+    const cut = (body: string) => captureRequest(HOOK, { method: "POST", headers: {}, body, receivedAt: 1 }).body;
+    const before = "x".repeat(MAX_BODY_CHARS - 1);
+    // The emoji straddles the limit: it goes whole.
+    expect(cut(before + "😀 tail")).toBe(before);
+    // It ends exactly at the limit: it stays whole.
+    expect(cut(before.slice(1) + "😀 tail")).toBe(before.slice(1) + "😀");
+  });
+
+  it("never holds more than the cap of hooks, dropping the longest untouched and keeping the new one", () => {
+    vi.useFakeTimers();
+    const store = (globalThis as unknown as { __webhookStore: Map<string, unknown> }).__webhookStore;
+    store.clear();
+    const ids = Array.from({ length: MAX_HOOKS + 1 }, (_, i) => `cap-hook-${i}`);
+    ids.forEach((id, i) => {
+      vi.setSystemTime(i);
+      captureRequest(id, { method: "POST", headers: {}, body: "fake", receivedAt: i });
+      expect(store.size).toBeLessThanOrEqual(MAX_HOOKS);
+    });
+    expect([...store.keys()]).toEqual(ids.slice(1));
+    // A capture on a hook the full store already holds drops nothing.
+    captureRequest(ids[1], { method: "POST", headers: {}, body: "fake", receivedAt: 1 });
+    expect(store.size).toBe(MAX_HOOKS);
+    store.clear();
   });
 
   it("does not mark a normal body as truncated", () => {

@@ -12,8 +12,9 @@ describe("home page", () => {
     const html = renderToString(<Home />);
     expect(html).toContain("See what arrives before you trust the payload.");
     expect(html).toContain("Creating your address…");
-    expect(html).toContain("Requests stay in server memory for up to an hour");
-    expect(html).toContain("sender IPs are dropped");
+    expect(html).toContain("a queue can be dropped after an hour without a capture or read");
+    expect(html).toMatch(/known sender IP headers are\s+dropped/);
+    expect(html).toContain("Bodies are not searched for secrets.");
     expect(html).toContain("Nothing captured yet");
     expect(html).toContain("Sample request, not a capture");
     expect(html).toContain('href="https://bookchaowalit.com/"');

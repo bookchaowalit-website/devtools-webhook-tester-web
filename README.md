@@ -9,16 +9,16 @@ Live: https://webhook-tester.bookchaowalit.com (deployed by Vercel Git on push t
 
 - No replay, response mocking or signature verification. No accounts, no durable storage, no real-time push (the
   page polls every 2.5 s).
-- Captured requests vanish after an hour without access, on a cold start, or on a different server instance.
+- Captured requests can be dropped after an hour without access, when 200 newer queues push them out, on a cold start, or on a different server instance.
 
 ## How capture works
 
 - `GET|POST|PUT|PATCH|DELETE /api/hook/<id>` stores the request. `<id>` must be 1-64 letters, digits, `-` or `_`
   (the page uses a UUID kept in `localStorage`); anything else gets HTTP 400.
-- Credential headers (Authorization, Cookie, API-key, token, secret, session ...) are stored as `[redacted]`; sender IP
-  headers and every `x-vercel-*` header are dropped (`lib/redact-headers.ts`).
-- Limits (`lib/webhook-store.ts`): 50 requests per hook, 200 hooks, 1 hour idle expiry, bodies cut to the first 64 KiB
-  (the answer then says `"truncated": true`).
+- Credential headers (Authorization, Cookie, API-key or other `...-key`, token, secret, session ...; not
+  `Idempotency-Key`) are stored as `[redacted]`; known sender IP headers and every `x-vercel-*` header are dropped (`lib/redact-headers.ts`).
+- Limits (`lib/webhook-store.ts`): 50 requests per hook, 200 hooks, 1 hour idle expiry, bodies cut to the first 65,536
+  characters (UTF-16 code units, one fewer rather than half an emoji; the answer then says `"truncated": true`).
 - `GET /api/hook/<id>/requests` lists them; `DELETE` clears them. A JSON body `{"ids": [...]}` clears only those
   requests: the page sends the ids it had on screen when Clear queue was pressed, so Clear can be undone for 6 s
   without losing requests that arrive meanwhile (even in the same millisecond). Only an empty body clears the whole queue; a

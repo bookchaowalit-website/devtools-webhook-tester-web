@@ -11,10 +11,10 @@ export interface CapturedRequest {
 export const MAX_REQUESTS_PER_HOOK = 50;
 /** The most ids one DELETE /requests may name; the page sends larger clears in batches of this size. */
 export const MAX_CLEAR_IDS = 200;
-// Bounds memory: 200 hooks x 50 requests x 64 KiB at most, instead of whatever senders post.
+// Bounds memory: 200 hooks x 50 requests x 65,536 UTF-16 code units at most, instead of whatever senders post.
 export const MAX_BODY_CHARS = 64 * 1024;
 const HOOK_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
-const MAX_HOOKS = 200;
+export const MAX_HOOKS = 200;
 const HOOK_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 interface HookBucket {
@@ -44,12 +44,22 @@ function pruneExpired(store: Map<string, HookBucket>) {
       store.delete(id);
     }
   }
+}
+
+/** Drops the longest-untouched hooks over the cap. Runs after a capture is stored, so the new hook counts too. */
+function evictOverCap(store: Map<string, HookBucket>) {
   if (store.size > MAX_HOOKS) {
     const oldest = [...store.entries()].sort((a, b) => a[1].lastAccess - b[1].lastAccess);
     for (const [id] of oldest.slice(0, store.size - MAX_HOOKS)) {
       store.delete(id);
     }
   }
+}
+
+/** The first MAX_BODY_CHARS of a body, or one fewer when the cut would leave half of a surrogate pair (an emoji). */
+function cutBody(body: string): string {
+  const splitsPair = body.codePointAt(MAX_BODY_CHARS - 1)! > 0xffff;
+  return body.slice(0, splitsPair ? MAX_BODY_CHARS - 1 : MAX_BODY_CHARS);
 }
 
 /** Hook ids are short URL-safe strings (the page uses UUIDs). */
@@ -63,7 +73,7 @@ export function captureRequest(hookId: string, req: Omit<CapturedRequest, "id" |
   const bucket = store.get(hookId) ?? { requests: [], lastAccess: Date.now() };
   const entry: CapturedRequest = { id: crypto.randomUUID(), ...req };
   if (req.body.length > MAX_BODY_CHARS) {
-    entry.body = req.body.slice(0, MAX_BODY_CHARS);
+    entry.body = cutBody(req.body);
     entry.truncated = true;
   }
   bucket.requests.unshift(entry);
@@ -72,6 +82,7 @@ export function captureRequest(hookId: string, req: Omit<CapturedRequest, "id" |
   }
   bucket.lastAccess = Date.now();
   store.set(hookId, bucket);
+  evictOverCap(store);
   return entry;
 }
 

@@ -89,7 +89,7 @@ describe("capture desk", () => {
     click(host.querySelectorAll(".wh-req")[1]);
     const sheet = host.querySelector(".wh-sheet")!.textContent!;
     expect(sheet).toContain("Text");
-    expect(sheet).toContain("First 64 KiB only");
+    expect(sheet).toContain("Cut at 65,536 characters");
     expect(sheet).toContain("(no headers)");
   });
 

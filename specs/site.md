@@ -30,6 +30,7 @@ code and tests already hold; it adds no new promise. A named test checks the mai
 - **Then:** Credential headers whose names match the rules in `lib/redact-headers.ts` are stored as `[redacted]`. The sender IP headers named in `lib/redact-headers.ts` and `x-vercel-*` headers are not stored. The body is not searched for secrets.
 - **Checked by:**
   - `tests/hook-capture.test.ts`: "never stores credential header values"
+  - `tests/hook-capture.test.ts`: "redacts headers named as a key, whatever comes before it"
   - `tests/hook-capture.test.ts`: "does not store the sender's IP address"
   - `tests/hook-capture.test.ts`: "drops hosting-platform internals the sender never sent"
 - **Not caught by a test:** a credential under a header name that the rules in `lib/redact-headers.ts` do not match.
@@ -37,13 +38,14 @@ code and tests already hold; it adds no new promise. A named test checks the mai
 ### AC-04 Limits of the store
 
 - **Given / when:** Many or large requests arrive, or a queue is left alone.
-- **Then:** A queue keeps the newest 50 requests. A long body is cut at 65,536 UTF-16 code units, which can split an emoji, and marked. A queue not read or written for over an hour is dropped when the next request is captured. The store is in one server's memory and is not durable.
+- **Then:** A queue keeps the newest 50 requests. A long body is cut at 65,536 UTF-16 code units, one fewer when that would split an emoji, and marked. A queue not read or written for over an hour is dropped when the next request is captured. The store holds at most 200 queues; the longest untouched is dropped for a new one. It is in one server's memory and is not durable.
 - **Checked by:**
   - `tests/webhook-store.test.ts`: "keeps the newest requests first and caps each hook"
   - `tests/webhook-store.test.ts`: "truncates an oversized body instead of holding it all in memory"
+  - `tests/webhook-store.test.ts`: "never cuts an emoji in half"
+  - `tests/webhook-store.test.ts`: "never holds more than the cap of hooks, dropping the longest untouched and keeping the new one"
   - `tests/webhook-store.test.ts`: "forgets a hook after an hour without access"
   - `e2e/hook.e2e.ts`: "a body over 64 KiB is cut and says so"
-- **Not caught by a test:** the cap on the number of queues (200, and it can reach 201).
 
 ### AC-05 Bad requests
 

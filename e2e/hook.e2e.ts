@@ -76,7 +76,7 @@ test("a body over 64 KiB is cut and says so", async ({ page, request }) => {
   const id = await hookIdOf(page);
   const sent = await request.post(`/api/hook/${id}`, { data: "x".repeat(70_000) });
   expect(await sent.json()).toMatchObject({ captured: true, truncated: true });
-  await expect(page.getByText("First 64 KiB only")).toBeVisible();
+  await expect(page.getByText("Cut at 65,536 characters")).toBeVisible();
 });
 
 test("Clear queue can be undone, and otherwise really clears", async ({ page, request }) => {

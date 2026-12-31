@@ -315,8 +315,9 @@ export default function Home() {
             {copyState === "failed" ? "Copy was blocked by the browser. Select the address above and copy it by hand." : sendFailed ? "The test request did not reach the server. Try again." : ""}
           </p>
           <p className="wh-footnote">
-            Requests stay in server memory for up to an hour and can disappear on restart. Authorization, Cookie, API-key and token headers are saved as
-            &ldquo;redacted&rdquo; and sender IPs are dropped, because anyone with the address can read the queue.
+            Requests stay in server memory only: a queue can be dropped after an hour without a capture or read, and sooner on restart or when the server is
+            full. Headers with a credential-like name (Authorization, Cookie, key, token) are saved as &ldquo;[redacted]&rdquo; and known sender IP headers are
+            dropped, because anyone with the address can read the queue. Bodies are not searched for secrets.
           </p>
         </section>
 
@@ -386,7 +387,7 @@ export default function Home() {
                 <pre>{formatHeaders(detail.headers) || "(no headers)"}</pre>
                 <h3 className="wh-payload-head">
                   Payload <Pill tone="grey">{payload.isJson ? "JSON" : "Text"}</Pill>
-                  {detail.truncated ? <span className="wh-trunc">First 64 KiB only</span> : null}
+                  {detail.truncated ? <span className="wh-trunc">Cut at 65,536 characters</span> : null}
                 </h3>
                 <pre>{payload.pretty}</pre>
               </div>

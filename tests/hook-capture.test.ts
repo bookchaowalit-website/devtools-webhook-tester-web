@@ -41,6 +41,13 @@ describe("POST /api/hook/[id] header capture", () => {
     }
   });
 
+  it("redacts headers named as a key, whatever comes before it", async () => {
+    const names = ["ocp-apim-subscription-key", "x-functions-key", "x-access-key", "x-accesskey", "x-access-key-id", "x_signing_key", "x-private-keys", "key"];
+    const stored = await capture(Object.fromEntries(names.map((name) => [name, "fake-value-for-test"])));
+    expect(JSON.stringify(stored)).not.toContain("fake-value-for-test");
+    for (const name of names) expect(stored.headers[name]).toBe("[redacted]");
+  });
+
   it("does not store the sender's IP address", async () => {
     const stored = await capture({
       "x-forwarded-for": "203.0.113.7",
@@ -72,7 +79,11 @@ describe("POST /api/hook/[id] header capture", () => {
       "user-agent": "GitHub-Hookshot/abc",
       "x-github-event": "push",
       "x-hub-signature-256": "sha256=deadbeef",
+      "idempotency-key": "order-1",
+      "x-keyboard": "qwerty",
     });
+    expect(stored.headers["idempotency-key"]).toBe("order-1");
+    expect(stored.headers["x-keyboard"]).toBe("qwerty");
     expect(stored.headers["content-type"]).toBe("application/json");
     expect(stored.headers["user-agent"]).toBe("GitHub-Hookshot/abc");
     expect(stored.headers["x-github-event"]).toBe("push");
